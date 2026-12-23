@@ -1,0 +1,64 @@
+# 数据库设计（Database）
+
+**数据库**：`repair_system`（MySQL 9.6，utf8mb4 / utf8mb4_unicode_ci）
+**脚本**：`db/init.sql`（建库建表）· `db/seed.sql`（演示数据）
+**连接配置**：环境变量 `REPAIR_DB_URL` / `REPAIR_DB_USER` / `REPAIR_DB_PASSWORD`
+（`jdbc:mysql://localhost:3306/repair_system?...`）
+
+## 表一览（6 + 1 = 7 张）
+
+| 表 | 做什么 | 关键点 |
+|---|---|---|
+| `app_user` | 用户（学生/维修工/管理员） | `username` 唯一；`password_hash` 是 PBKDF2；`role` 枚举 |
+| `category` | 报修分类 | 水电维修 / 家具门窗 / 空调设备 / 网络多媒体 / 照明 / 其他 |
+| `ticket` | 报修工单（核心） | `status` 6 态；`version` 乐观锁；`due_at` SLA；`rating` 1–5 |
+| `ticket_event` | 时间线：每次流转一条 | `action` / `from_status` / `to_status` / `actor_id` / `note` |
+| `notification` | 站内通知 | `is_read` 未读标记 |
+| `attachment` | 报修/完工照片（D6） | `kind`: BEFORE / AFTER；`stored_name` 随机文件名 |
+
+## ticket 状态字段
+
+`PENDING（待派单） → ASSIGNED（已派单） → IN_PROGRESS（处理中） → COMPLETED（待验收） → CLOSED（已关闭）`；
+另有 `CANCELLED（已取消）`。
+
+时间字段：`created_at`, `due_at`, `accepted_at`, `completed_at`, `closed_at`, `updated_at`。
+
+## 为什么有 version
+
+每次状态变化用 `UPDATE ticket SET ..., version=version+1 WHERE id=? AND status=? AND version=?`。
+如果 `affectedRows==0`，说明别人先改了 → 返回 409。防止两个维修工同时接单、重复点按钮。
+
+## 索引
+
+- `ticket`: `uk_ticket_no(ticket_no)`、`idx_ticket_status`、`idx_ticket_reporter`、
+  `idx_ticket_assignee`、`idx_ticket_created`、`idx_ticket_due`
+- `ticket_event`: `idx_event_ticket(ticket_id, created_at)`
+- `notification`: `idx_notification_user(user_id, is_read)`
+- `attachment`: `idx_attachment_ticket(ticket_id, kind)`
+
+## 演示账号（seed.sql 中存的是 PBKDF2 散列）
+
+| 用户名 | 密码 | 角色 | 姓名 |
+|---|---|---|---|
+| admin | admin123 | ADMIN | 后勤管理员 |
+| tech01 | tech123 | TECHNICIAN | 王师傅 |
+| tech02 | tech123 | TECHNICIAN | 李师傅 |
+| 20260001 | demo123 | STUDENT | 张三 |
+| 20260002 | demo456 | STUDENT | 李四 |
+
+## 种子工单（10 条，覆盖 6 种状态）
+
+| id | 状态 | 优先级 | 说明 |
+|---|---|---|---|
+| 1 | PENDING | HIGH | 图书馆水龙头漏水（已超时，`created_at` 30h 前，`due_at` 24h） |
+| 2 | PENDING | NORMAL | 教学楼 A305 灯不亮 |
+| 3 | ASSIGNED | NORMAL | 3 号宿舍楼洗衣机排水堵（tech01） |
+| 4 | ASSIGNED | HIGH | 体育馆篮球架螺丝松动（tech02） |
+| 5 | IN_PROGRESS | NORMAL | 科技楼 402 空调不制冷（tech01） |
+| 6 | IN_PROGRESS | URGENT | 一教楼 201 投影仪无信号（tech02） |
+| 7 | COMPLETED | HIGH | 5 号宿舍楼 412 门锁坏了（tech01） |
+| 8 | COMPLETED | NORMAL | 实验楼 B1 网络接口松动（tech02） |
+| 9 | CLOSED | LOW | 东门路灯灯罩破损（已评 5 星） |
+| 10 | CANCELLED | LOW | 二食堂门口积水（误报） |
+
+时间均用 `NOW() ± INTERVAL` 写，随时重跑 `seed.sql` 都能得到当天的演示数据。

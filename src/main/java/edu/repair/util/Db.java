@@ -17,6 +17,16 @@ public final class Db {
     private static final String ENV_USER = "REPAIR_DB_USER";
     private static final String ENV_PASSWORD = "REPAIR_DB_PASSWORD";
 
+    static {
+        try {
+            // Tomcat 的 WebappClassLoader 下 DriverManager 不会自动发现驱动的 SPI，
+            // 必须显式加载一次（与实验一 CourseDao 的做法一致）。
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
     private Db() {}
 
     public static Connection getConnection() throws SQLException {
@@ -29,14 +39,29 @@ public final class Db {
         return DriverManager.getConnection(url, user, password);
     }
 
+    /** 最近一次 ping 失败的异常信息（诊断用，health 接口返回）。 */
+    private static volatile String lastError = null;
+
     /** 健康检查用：连一下数据库，失败只返回 false，不抛异常。 */
     public static boolean ping() {
         try (Connection c = getConnection(); Statement s = c.createStatement()) {
             s.execute("SELECT 1");
+            lastError = null;
             return true;
         } catch (Exception e) {
+            lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
+            System.err.println("[repair] database ping failed: " + lastError);
             return false;
         }
+    }
+
+    public static String lastError() {
+        return lastError;
+    }
+
+    public static boolean configured() {
+        String url = System.getenv(ENV_URL);
+        return url != null && !url.isBlank();
     }
 
     @FunctionalInterface

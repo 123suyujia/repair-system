@@ -14,5 +14,10 @@
 - 单元测试：PasswordTest（散列/验证/加盐）
 - 8 天计划 PROGRESS.md
 
+### Fixed
+- Tomcat 的 WebappClassLoader 下 `DriverManager` 找不到 MySQL 驱动（`No suitable driver found`）
+  → `Db` 静态块显式 `Class.forName("com.mysql.cj.jdbc.Driver")`
+- `/api/health` 增加 `dbConfigured` / `dbError` 诊断字段；建库后 `database` 已为 `UP`
+
 ### 备注
 - D1 只搭骨架，业务接口从 D2 开始。

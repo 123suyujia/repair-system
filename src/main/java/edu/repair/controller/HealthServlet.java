@@ -20,6 +20,8 @@ public class HealthServlet extends HttpServlet {
         boolean dbUp = Db.ping();
         String data = "{\"status\":\"UP\",\"version\":" + Json.quote(VERSION)
                 + ",\"database\":" + Json.quote(dbUp ? "UP" : "DOWN")
+                + ",\"dbConfigured\":" + Db.configured()
+                + ",\"dbError\":" + Json.quote(Db.lastError())
                 + ",\"time\":" + Json.quote(OffsetDateTime.now().toString()) + "}";
         Json.send(resp, 200, "SUCCESS", "服务正常", data);
     }

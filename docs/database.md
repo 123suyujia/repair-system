@@ -5,7 +5,7 @@
 **连接配置**：环境变量 `REPAIR_DB_URL` / `REPAIR_DB_USER` / `REPAIR_DB_PASSWORD`
 （`jdbc:mysql://localhost:3306/repair_system?...`）
 
-## 表一览（6 + 1 = 7 张）
+## 表一览（6 张）
 
 | 表 | 做什么 | 关键点 |
 |---|---|---|

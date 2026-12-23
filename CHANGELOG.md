@@ -5,7 +5,7 @@
 ### Added
 - 需求说明书 `docs/requirements.md`（角色 / 状态机 / 权限矩阵 / SLA）
 - 架构文档 `docs/architecture.md`（分层 + 依赖规则 + 错误码 + 事务 + 并发）
-- 数据库设计 `docs/database.md`，`db/init.sql`（7 张表）与 `db/seed.sql`（10 条工单覆盖 6 种状态）
+- 数据库设计 `docs/database.md`，`db/init.sql`（6 张表）与 `db/seed.sql`（10 条工单覆盖 6 种状态）
 - 4 条 ADR：分层、状态机+乐观锁、DTO 边界、不用框架
 - Maven WAR 骨架（`finalName=repair-system`，Java 17）
 - 工具类：Json / Db / Password（PBKDF2）/ TicketNo / Time

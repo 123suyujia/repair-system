@@ -82,7 +82,7 @@ repair-system/
 |---|---|
 | [docs/requirements.md](docs/requirements.md) | 需求、角色、状态机、权限矩阵、验收 |
 | [docs/architecture.md](docs/architecture.md) | 分层、依赖规则、错误码、事务、并发 |
-| [docs/database.md](docs/database.md) | 7 张表、索引、种子数据 |
+| [docs/database.md](docs/database.md) | 6 张表、索引、种子数据 |
 | [docs/adr/](docs/adr/) | 4 条架构决策记录 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
 | [PROGRESS.md](PROGRESS.md) | 8 天计划 / 进度 |
@@ -91,4 +91,4 @@ repair-system/
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
-| v0.1.0 | 2026-12-23 | 需求/架构文档、7 张表 + seed、Maven 骨架、`/api/health` |
+| v0.1.0 | 2026-12-23 | 需求/架构文档、6 张表 + seed、Maven 骨架、`/api/health` |

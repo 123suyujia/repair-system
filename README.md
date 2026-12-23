@@ -1,0 +1,94 @@
+# 智慧校园公共设施报修与工单协同平台
+
+> 命题 6：从「设施坏了」到「修好验收」，把校园报修搬上线。
+
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Servlet](https://img.shields.io/badge/Servlet-6.0-blue)
+![MySQL](https://img.shields.io/badge/MySQL-9.6-4479A1)
+![Maven](https://img.shields.io/badge/Maven-3.9-C71A36)
+![Status](https://img.shields.io/badge/version-v0.1.0-lightgrey)
+
+**当前进度：D1 · v0.1.0 · 项目骨架**（完整 8 天计划见 [PROGRESS.md](PROGRESS.md)）
+
+## 这个系统做什么
+
+| 角色 | 能做什么 |
+|---|---|
+| 学生 / 报修人 | 提交报修、看进度、确认关闭或驳回返工、评分 |
+| 维修工 | 接单、处理、填完工说明 |
+| 后勤管理员 | 派单/改派、看全部、分类管理、统计看板 |
+
+**状态机**：`PENDING → ASSIGNED → IN_PROGRESS → COMPLETED → CLOSED`（另有 `CANCELLED`）  
+**SLA**：URGENT 4h / HIGH 24h / NORMAL 48h / LOW 72h
+
+详细需求：[docs/requirements.md](docs/requirements.md) ·
+架构：[docs/architecture.md](docs/architecture.md) ·
+数据库：[docs/database.md](docs/database.md)
+
+## 快速开始
+
+### 1. 建库 + 演示数据
+
+```bash
+mysql -uroot -p < db/init.sql
+mysql -uroot -p repair_system < db/seed.sql
+```
+
+### 2. 配置环境变量（Tomcat 的 `bin/setenv.sh` 里加）
+
+```sh
+export REPAIR_DB_URL='jdbc:mysql://localhost:3306/repair_system?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai'
+export REPAIR_DB_USER='repair_app'
+export REPAIR_DB_PASSWORD='你的密码'
+```
+
+### 3. 构建 + 部署
+
+```bash
+mvn clean package
+cp target/repair-system.war  ~/apps/apache-tomcat-10.1.62/webapps/
+~/apps/apache-tomcat-10.1.62/bin/shutdown.sh
+~/apps/apache-tomcat-10.1.62/bin/startup.sh
+```
+
+打开 <http://localhost:8080/repair-system/>，健康检查：
+<http://localhost:8080/repair-system/api/health>
+
+### 4. 演示账号
+
+| 用户名 | 密码 | 角色 |
+|---|---|---|
+| admin | admin123 | 管理员 |
+| tech01 | tech123 | 维修工（王师傅） |
+| tech02 | tech123 | 维修工（李师傅） |
+| 20260001 | demo123 | 学生（张三） |
+| 20260002 | demo456 | 学生（李四） |
+
+## 目录
+
+```
+repair-system/
+├── pom.xml · README.md · CHANGELOG.md · PROGRESS.md
+├── db/init.sql · db/seed.sql
+├── docs/             requirements · architecture · database · adr/
+└── src/main/
+    ├── java/edu/repair/{controller,service,dao,model,dto,state,exception,filter,util}/
+    └── webapp/
+```
+
+## 文档索引
+
+| 文档 | 说明 |
+|---|---|
+| [docs/requirements.md](docs/requirements.md) | 需求、角色、状态机、权限矩阵、验收 |
+| [docs/architecture.md](docs/architecture.md) | 分层、依赖规则、错误码、事务、并发 |
+| [docs/database.md](docs/database.md) | 7 张表、索引、种子数据 |
+| [docs/adr/](docs/adr/) | 4 条架构决策记录 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
+| [PROGRESS.md](PROGRESS.md) | 8 天计划 / 进度 |
+
+## 版本
+
+| 版本 | 日期 | 内容 |
+|---|---|---|
+| v0.1.0 | 2026-12-23 | 需求/架构文档、7 张表 + seed、Maven 骨架、`/api/health` |

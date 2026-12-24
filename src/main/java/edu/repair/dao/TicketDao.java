@@ -1,0 +1,206 @@
+package edu.repair.dao;
+
+import edu.repair.dto.TicketView;
+import edu.repair.state.TicketStatus;
+import edu.repair.util.Time;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/** ticket 表的数据访问：查询（带分类/用户姓名）、分页、创建。 */
+public final class TicketDao {
+    private TicketDao() {}
+
+    /** 列表的可见范围：ALL=管理员；REPORTER=学生只看自己的；ASSIGNEE=维修工只看派给自己的。 */
+    public enum Scope { ALL, REPORTER, ASSIGNEE }
+
+    private static final String SELECT_COLS =
+            "t.id, t.ticket_no, t.title, t.description, t.category_id, c.name AS category_name, "
+          + "t.location, t.reporter_id, r.display_name AS reporter_name, "
+          + "t.assignee_id, a.display_name AS assignee_name, "
+          + "t.priority, t.status, t.version, t.due_at, t.accepted_at, t.completed_at, t.closed_at, "
+          + "t.completion_note, t.rating, t.rating_comment, t.created_at, t.updated_at ";
+
+    private static final String FROM_JOIN =
+            " FROM ticket t "
+          + "LEFT JOIN category c ON c.id = t.category_id "
+          + "LEFT JOIN app_user r ON r.id = t.reporter_id "
+          + "LEFT JOIN app_user a ON a.id = t.assignee_id ";
+
+    public static TicketView findById(Connection c, long id) throws SQLException {
+        String sql = "SELECT " + SELECT_COLS + FROM_JOIN + " WHERE t.id = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapView(rs) : null;
+            }
+        }
+    }
+
+    public static long count(Connection c, Scope scope, long userId, TicketStatus status,
+                             Integer categoryId, String keyword) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) " + FROM_JOIN);
+        List<Object> args = new ArrayList<>();
+        appendWhere(sql, args, scope, userId, status, categoryId, keyword);
+        try (PreparedStatement ps = c.prepareStatement(sql.toString())) {
+            bind(ps, args);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        }
+    }
+
+    public static List<TicketView> findPage(Connection c, Scope scope, long userId, TicketStatus status,
+                                            Integer categoryId, String keyword, int offset, int limit)
+            throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT " + SELECT_COLS + FROM_JOIN);
+        List<Object> args = new ArrayList<>();
+        appendWhere(sql, args, scope, userId, status, categoryId, keyword);
+        sql.append(" ORDER BY t.created_at DESC, t.id DESC LIMIT ? OFFSET ?");
+        args.add(limit);
+        args.add(offset);
+
+        List<TicketView> out = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(sql.toString())) {
+            bind(ps, args);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(mapView(rs));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void appendWhere(StringBuilder sql, List<Object> args, Scope scope, long userId,
+                                    TicketStatus status, Integer categoryId, String keyword) {
+        sql.append(" WHERE 1=1");
+        if (scope == Scope.REPORTER) {
+            sql.append(" AND t.reporter_id = ?");
+            args.add(userId);
+        } else if (scope == Scope.ASSIGNEE) {
+            sql.append(" AND t.assignee_id = ?");
+            args.add(userId);
+        }
+        if (status != null) {
+            sql.append(" AND t.status = ?");
+            args.add(status.name());
+        }
+        if (categoryId != null) {
+            sql.append(" AND t.category_id = ?");
+            args.add(categoryId);
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            sql.append(" AND (t.title LIKE ? OR t.description LIKE ? OR t.location LIKE ? OR t.ticket_no LIKE ?)");
+            String like = "%" + keyword.trim() + "%";
+            args.add(like);
+            args.add(like);
+            args.add(like);
+            args.add(like);
+        }
+    }
+
+    private static void bind(PreparedStatement ps, List<Object> args) throws SQLException {
+        for (int i = 0; i < args.size(); i++) {
+            ps.setObject(i + 1, args.get(i));
+        }
+    }
+
+    /**
+     * 插入新工单（状态 PENDING、version 0），created_at/updated_at 用 NOW()。
+     * @return 新工单 id
+     */
+    public static long insert(Connection c, String ticketNo, String title, String description,
+                              int categoryId, String location, long reporterId, String priority,
+                              String status, int version, LocalDateTime dueAt) throws SQLException {
+        String sql = "INSERT INTO ticket "
+                + "(ticket_no, title, description, category_id, location, reporter_id, assignee_id, "
+                + " priority, status, version, due_at, created_at, updated_at) "
+                + "VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NOW(), NOW())";
+        try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, ticketNo);
+            ps.setString(2, title);
+            ps.setString(3, description);
+            ps.setInt(4, categoryId);
+            ps.setString(5, location);
+            ps.setLong(6, reporterId);
+            ps.setString(7, priority);
+            ps.setString(8, status);
+            ps.setInt(9, version);
+            ps.setObject(10, dueAt);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return keys.getLong(1);
+                }
+            }
+        }
+        throw new SQLException("插入工单失败：没有拿到自增主键");
+    }
+
+    /** 取当天最后一个单号（用于生成下一个序号）。 */
+    public static String findMaxTicketNoForDateLike(Connection c, String prefixLike) throws SQLException {
+        String sql = "SELECT MAX(ticket_no) FROM ticket WHERE ticket_no LIKE ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, prefixLike);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+    }
+
+    private static TicketView mapView(ResultSet rs) throws SQLException {
+        TicketStatus status = TicketStatus.valueOf(rs.getString("status"));
+        LocalDateTime due = toLdt(rs.getTimestamp("due_at"));
+
+        long assigneeRaw = rs.getLong("assignee_id");
+        Long assigneeId = rs.wasNull() ? null : assigneeRaw;
+
+        Integer rating = null;
+        Object ratingObj = rs.getObject("rating");
+        if (ratingObj != null) {
+            rating = ((Number) ratingObj).intValue();
+        }
+
+        boolean overdue = due != null
+                && LocalDateTime.now().isAfter(due)
+                && status != TicketStatus.CLOSED && status != TicketStatus.CANCELLED;
+
+        return new TicketView(
+                rs.getLong("id"),
+                rs.getString("ticket_no"),
+                rs.getString("title"),
+                rs.getString("description"),
+                rs.getInt("category_id"),
+                rs.getString("category_name"),
+                rs.getString("location"),
+                rs.getLong("reporter_id"),
+                rs.getString("reporter_name"),
+                assigneeId,
+                rs.getString("assignee_name"),
+                rs.getString("priority"),
+                status.name(),
+                rs.getInt("version"),
+                Time.text(due),
+                Time.text(toLdt(rs.getTimestamp("accepted_at"))),
+                Time.text(toLdt(rs.getTimestamp("completed_at"))),
+                Time.text(toLdt(rs.getTimestamp("closed_at"))),
+                rs.getString("completion_note"),
+                rating,
+                rs.getString("rating_comment"),
+                Time.text(toLdt(rs.getTimestamp("created_at"))),
+                Time.text(toLdt(rs.getTimestamp("updated_at"))),
+                overdue);
+    }
+
+    private static LocalDateTime toLdt(java.sql.Timestamp ts) {
+        return ts == null ? null : ts.toLocalDateTime();
+    }
+}

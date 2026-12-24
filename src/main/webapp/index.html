@@ -3,22 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>智慧校园公共设施报修与工单协同平台</title>
-    <style>
-        body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-               background: #f2f6fb; color: #1f2937; display: grid; place-items: center; min-height: 100vh; }
-        .card { background: #fff; border-radius: 14px; padding: 48px 56px; text-align: center;
-                box-shadow: 0 10px 30px rgba(15, 23, 42, .08); }
-        h1 { font-size: 22px; margin: 0 0 10px; }
-        p { color: #6b7280; margin: 6px 0; }
-        code { background: #eef2ff; padding: 2px 6px; border-radius: 4px; color: #3730a3; }
-    </style>
+    <title>登录 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<main class="card">
-    <h1>智慧校园公共设施报修与工单协同平台</h1>
-    <p>v0.1.0 · 项目骨架</p>
-    <p>正在建设中…… 健康检查：<code>/repair-system/api/health</code></p>
+<main class="login-shell">
+    <section class="login-card">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">报</div>
+            <div>
+                <h1>智慧校园公共设施报修平台</h1>
+                <p class="sub">Campus Repair · 工单协同</p>
+            </div>
+        </div>
+        <form id="loginForm" novalidate>
+            <div class="field">
+                <label for="username">用户名（学号 / 工号）</label>
+                <input id="username" name="username" type="text" autocomplete="username"
+                       placeholder="例如 admin / 20260001" required>
+            </div>
+            <div class="field">
+                <label for="password">密码</label>
+                <input id="password" name="password" type="password" autocomplete="current-password"
+                       placeholder="请输入密码" required>
+            </div>
+            <p id="loginError" class="error" hidden role="alert"></p>
+            <button id="loginButton" type="submit" class="btn btn-primary">登录</button>
+        </form>
+        <p class="hint">演示账号：admin / admin123 · 20260001 / demo123</p>
+    </section>
 </main>
+<script src="js/api.js"></script>
+<script src="js/login.js"></script>
 </body>
 </html>

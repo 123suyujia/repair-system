@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>工作台 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">报</div>
+        <div><h1>智慧校园公共设施报修平台</h1></div>
+    </div>
+    <div class="userbox">
+        <span id="who">…</span>
+        <span id="roleBadge" class="badge">…</span>
+        <button id="logoutButton" class="btn btn-ghost" type="button">退出登录</button>
+    </div>
+</header>
+<main class="page">
+    <h1 id="welcome">欢迎</h1>
+    <p class="muted">已登录；刷新页面会话保持。</p>
+    <section class="card">
+        <h2>D2 · 登录与会话已就绪</h2>
+        <p class="muted">各角色的正式页面会在后续版本上线：</p>
+        <ul class="steps">
+            <li>学生：提交报修 / 我的报修</li>
+            <li>维修工：我的任务</li>
+            <li>管理员：派单 / 看板</li>
+        </ul>
+    </section>
+</main>
+<script src="js/api.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>

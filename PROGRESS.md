@@ -32,6 +32,6 @@
 - [x] SessionUser（不含 password_hash）
 - [x] 登录页 index.html + css/app.css + js/api.js + js/login.js
 - [x] 登录后 home.html + js/home.js（当前用户、退出）
-- [x] scripts/smoke_auth.py — 16/16 通过；浏览器登录流程通过
+- [x] scripts/smoke_auth.py — 22/22 通过；浏览器登录流程通过
 - [x] docs/api.md、README、CHANGELOG
 - [x] tag v0.2.0

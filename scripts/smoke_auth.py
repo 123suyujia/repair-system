@@ -99,7 +99,30 @@ def main():
         check("登录 %s → 201 / %s" % (username, role),
               st == 201 and body and body.get("data", {}).get("role") == role, (st, body))
 
-    # 9. 方法不对 → 405
+    # 9. 角色守卫：学生不能看用户列表；管理员可以
+    sc = Client()
+    sc.call("POST", "/api/sessions", {"username": "20260001", "password": "demo123"})
+    st, body, _ = sc.call("GET", "/api/users")
+    check("学生 GET /api/users → 403", st == 403 and body.get("code") == "FORBIDDEN", (st, body))
+
+    ac = Client()
+    ac.call("POST", "/api/sessions", {"username": "admin", "password": "admin123"})
+    st, body, _ = ac.call("GET", "/api/users")
+    check("管理员 GET /api/users → 200（5 人，无 password）",
+          st == 200 and len(body.get("data", [])) == 5 and "password" not in json.dumps(body).lower(), (st, body))
+    st, body, _ = ac.call("GET", "/api/users?role=TECHNICIAN")
+    check("GET /api/users?role=TECHNICIAN → 2 名维修工",
+          st == 200 and len(body.get("data", [])) == 2, (st, body))
+    st, body, _ = ac.call("GET", "/api/users?role=BAD")
+    check("GET /api/users?role=BAD → 400", st == 400, (st, body))
+
+    # 10. 安全响应头
+    st, body, hdr = ac.call("GET", "/api/sessions/current")
+    low = {k.lower(): v for k, v in hdr.items()}
+    check("X-Content-Type-Options: nosniff", low.get("x-content-type-options") == "nosniff", low)
+    check("X-Frame-Options: DENY", low.get("x-frame-options") == "DENY", low)
+
+    # 11. 方法不对 → 405
     st, body, hdr = Client().call("GET", "/api/sessions")
     check("GET /api/sessions → 405", st == 405, (st, body))
 

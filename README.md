@@ -21,7 +21,7 @@
 **状态机**：`PENDING → ASSIGNED → IN_PROGRESS → COMPLETED → CLOSED`（另有 `CANCELLED`）  
 **SLA**：URGENT 4h / HIGH 24h / NORMAL 48h / LOW 72h
 
-**已实现（D2）**：登录 `POST /api/sessions`、当前用户 `GET /api/sessions/current`、退出 `DELETE /api/sessions/current`；登录页 + 工作台占位页；Cookie 会话；`scripts/smoke_auth.py` 16 项冒烟测试全过。
+**已实现（D2）**：登录 `POST /api/sessions`、当前用户 `GET /api/sessions/current`、退出 `DELETE /api/sessions/current`；登录页 + 工作台占位页；Cookie 会话；`GET /api/users`（仅管理员）；安全响应头；`scripts/smoke_auth.py` 22 项冒烟测试全过。
 
 详细需求：[docs/requirements.md](docs/requirements.md) ·
 架构：[docs/architecture.md](docs/architecture.md) ·

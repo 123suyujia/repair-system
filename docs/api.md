@@ -77,3 +77,20 @@ curl -i -b /tmp/c.txt -X DELETE http://localhost:8080/repair-system/api/sessions
 
 - `/api/tickets`、`/api/tickets/{id}`、`/api/tickets/{id}/assignments`、`/api/tickets/{id}/transitions`
 - `/api/categories`、`/api/users`、`/api/notifications`、`/api/stats/overview`
+
+## 用户 users（D2 补充，角色守卫）
+
+### GET `/api/users`（?role=STUDENT|TECHNICIAN|ADMIN）
+
+- 仅 **ADMIN** 可用；学生 / 维修工 → 403 `FORBIDDEN`；未登录 → 401。
+- 返回数组，每项：`{id, username, displayName, role, phone, enabled}`（**不含 password_hash**）。
+- `role` 参数非法 → 400 `INVALID_PARAMETER`。
+
+```bash
+curl -s -b /tmp/c.txt "http://localhost:8080/repair-system/api/users?role=TECHNICIAN"
+```
+
+## 安全响应头
+
+所有响应带：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、
+`Referrer-Policy: no-referrer`、`Permissions-Policy: geolocation=(), microphone=(), camera=()`。

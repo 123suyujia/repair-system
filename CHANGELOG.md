@@ -1,5 +1,21 @@
 # Changelog
 
+## [v0.3.0] - 2026-12-24（D3）
+
+### Added
+- 报修单接口：`POST /api/tickets`（仅 STUDENT，201 + Location）、`GET /api/tickets`（按角色过滤；
+  `status/categoryId/keyword/page/size`）、`GET /api/tickets/{id}`（详情含 events 时间线）
+- `GET /api/categories`（登录可见）
+- 后端：`Category`、`TicketView`、`TicketEventView`、`TicketDetailView`、`PageResult`；
+  `CategoryDao`、`TicketDao`（联表姓名、角色范围、筛选分页）、`TicketEventDao`；
+  `TicketService`（校验、单号 `R+日期-0001`、`due_at = created_at + 优先级 SLA`、SUBMIT 事件）；
+  `CategoryService`、`TicketServlet`（`/api/tickets/*`）、`CategoryServlet`
+- 学生端页面：`student.html`（我的报修 列表/筛选/分页）、`new-ticket.html`（新建报修）、
+  `ticket.html`（详情 + 时间线）；`js/common.js`、`student.js`、`new-ticket.js`、`ticket.js`
+- 登录后按角色跳转（学生 → `student.html`）
+- `scripts/smoke_tickets.py`：26 项（401/403/404/400、角色范围、筛选分页、时间线、越权）
+- 修复：学生列表空状态判断顺序导致的「暂无报修记录」不显示
+
 ## [v0.2.0] - 2026-12-24（D2）
 
 ### Added

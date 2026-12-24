@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | D1 | 12-23 | 需求+架构+建表+骨架 | v0.1.0 | ✅ |
 | D2 | 12-24 | 登录/会话/角色守卫 | v0.2.0 | ✅ |
-| D3 | 12-25 | 报修单：提交/列表/详情 | v0.3.0 | ⬜ |
+| D3 | 12-25 | 报修单：提交/列表/详情 | v0.3.0 | ✅ |
 | D4 | 12-26 | 状态机核心（派单/接单/完工/确认） | v0.4.0 | ⬜ |
 | D5 | 12-27 | 超时/看板/通知/高频故障 | v0.5.0 | ⬜ |
 | D6 | 12-28 | 照片上传 + 三端界面 | v0.6.0 | ⬜ |
@@ -35,3 +35,15 @@
 - [x] scripts/smoke_auth.py — 22/22 通过；浏览器登录流程通过
 - [x] docs/api.md、README、CHANGELOG
 - [x] tag v0.2.0
+
+## D3 交付清单（2026-12-24，和 D2 同一天压缩完成）
+
+- [x] POST /api/tickets（学生，201 + Location；单号/ due_at / SUBMIT 事件）
+- [x] GET /api/tickets（角色范围 + status/categoryId/keyword/page/size）
+- [x] GET /api/tickets/{id}（详情 + events 时间线；403/404）
+- [x] GET /api/categories
+- [x] Category/Ticket/Event/DTO：CategoryDao、TicketDao、TicketEventDao、TicketService、CategoryService
+- [x] 学生端 student.html / new-ticket.html / ticket.html
+- [x] 26 项接口冒烟全过；浏览器流程：登录→列表→新建→提交→详情
+- [x] docs/api.md + README/CHANGELOG
+- [x] tag v0.3.0

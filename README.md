@@ -6,9 +6,9 @@
 ![Servlet](https://img.shields.io/badge/Servlet-6.0-blue)
 ![MySQL](https://img.shields.io/badge/MySQL-9.6-4479A1)
 ![Maven](https://img.shields.io/badge/Maven-3.9-C71A36)
-![Status](https://img.shields.io/badge/version-v0.2.0-lightgrey)
+![Status](https://img.shields.io/badge/version-v0.3.0-lightgrey)
 
-**当前进度：D2 · v0.2.0 · 登录与会话**（完整 8 天计划见 [PROGRESS.md](PROGRESS.md)）
+**当前进度：D3 · v0.3.0 · 报修单（提交/列表/详情）**（完整 8 天计划见 [PROGRESS.md](PROGRESS.md)）
 
 ## 这个系统做什么
 
@@ -96,3 +96,6 @@ repair-system/
 |---|---|---|
 | v0.1.0 | 2026-12-23 | 需求/架构文档、6 张表 + seed、Maven 骨架、`/api/health` |
 | v0.2.0 | 2026-12-24 | 会话接口（登录/当前用户/退出）、PBKDF2 校验、BaseServlet、登录页 + 工作台占位页、认证冒烟测试 |
+| v0.3.0 | 2026-12-24 | 报修单提交/列表/详情、分类、学生端三页（我的报修/新建报修/详情）、26 项接口冒烟测试 |
+
+**已实现（D3）**：`POST /api/tickets`（学生提交，201 + Location）、`GET /api/tickets`（列表，按角色过滤 + status/categoryId/keyword/page/size）、`GET /api/tickets/{id}`（详情 + events 时间线）、`GET /api/categories`；学生端页面 `student.html` / `new-ticket.html` / `ticket.html`；`scripts/smoke_tickets.py` 26 项全过。

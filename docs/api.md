@@ -94,3 +94,45 @@ curl -s -b /tmp/c.txt "http://localhost:8080/repair-system/api/users?role=TECHNI
 
 所有响应带：`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、
 `Referrer-Policy: no-referrer`、`Permissions-Policy: geolocation=(), microphone=(), camera=()`。
+
+## 报修单 tickets（D3）
+
+字段：`id, ticketNo, title, description, categoryId, categoryName, location,
+reporterId, reporterName, assigneeId, assigneeName, priority, status, version,
+dueAt, acceptedAt, completedAt, closedAt, completionNote, rating, ratingComment,
+createdAt, updatedAt, overdue`
+
+状态：`PENDING / ASSIGNED / IN_PROGRESS / COMPLETED / CLOSED / CANCELLED`
+优先级：`LOW / NORMAL / HIGH / URGENT`（SLA 72/48/24/4 小时，`dueAt = createdAt + SLA`）
+
+### GET `/api/tickets`
+
+登录即可。**按角色自动过滤**：STUDENT 只看自己的（reporterId 自己）；TECHNICIAN 只看
+`assigneeId = 自己` 的；ADMIN 看全部。
+
+查询参数（都可选）：`status`、`categoryId`、`keyword`（搜标题/描述/地点/单号）、
+`page`（默认 1）、`size`（默认 10，最大 50）。
+
+响应：`{"code":"SUCCESS","data":{"items":[…],"page":1,"size":10,"total":3,"totalPages":1}}`
+- `status` 非法 → 400；`page/size` 非法 → 400。
+
+### POST `/api/tickets` — 提交报修（仅 STUDENT）
+
+form-urlencoded：`title`（≤100）、`description`（≤2000）、`categoryId`、`location`（≤120）、
+`priority`（可省略，默认 NORMAL）。
+
+成功：**201 Created**，`Location: /repair-system/api/tickets/{id}`，data=新工单：
+`status=PENDING, version=0, ticketNo=R<日期>-<4位序号>`，`dueAt` 按优先级算；
+同时写一条 `ticket_event`（action=SUBMIT）。
+
+错误：缺字段/分类不存在 → 400；非学生 → 403；未登录 → 401。
+
+### GET `/api/tickets/{id}` — 详情 + 时间线
+
+- 权限：ADMIN 任何；报修人看自己的；维修工看派给自己的；否则 **403**。
+- 返回 Ticket 全部字段 + `events: [{id, action, actorId, actorName, fromStatus, toStatus, note, createdAt}]`。
+- 不存在 → 404。
+
+### GET `/api/categories`
+
+登录即可。返回 `[{id, name, sort}]`（只返回 active 的分类）。

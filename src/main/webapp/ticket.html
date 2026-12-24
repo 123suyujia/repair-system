@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>报修详情 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">报</div>
+        <div><h1>智慧校园公共设施报修平台</h1></div>
+    </div>
+    <div class="userbox">
+        <span id="who">…</span>
+        <span id="roleBadge" class="badge">…</span>
+        <button id="logoutButton" class="btn btn-ghost" type="button">退出登录</button>
+    </div>
+</header>
+<main class="page">
+    <a class="link-back" href="student.html">← 返回我的报修</a>
+    <p id="detailMessage" class="muted">加载中…</p>
+
+    <article id="detail" hidden>
+        <div class="page-head">
+            <div>
+                <h1 id="dTitle"></h1>
+                <p class="ticket-no" id="dNo"></p>
+            </div>
+            <span id="dStatus" class="badge-status"></span>
+        </div>
+
+        <section class="card">
+            <dl class="detail-grid">
+                <dt>分类</dt><dd id="dCategory"></dd>
+                <dt>地点</dt><dd id="dLocation"></dd>
+                <dt>优先级</dt><dd id="dPriority"></dd>
+                <dt>报修人</dt><dd id="dReporter"></dd>
+                <dt>维修工</dt><dd id="dAssignee"></dd>
+                <dt>报修时间</dt><dd id="dCreated"></dd>
+                <dt>期望完成</dt><dd id="dDue"></dd>
+            </dl>
+            <h2>详细描述</h2>
+            <p id="dDescription"></p>
+        </section>
+
+        <section class="card" id="completionCard" hidden>
+            <h2>维修说明</h2>
+            <p id="dCompletionNote"></p>
+            <p class="muted" id="dRatingLine" hidden></p>
+        </section>
+
+        <section class="card">
+            <h2>处理时间线</h2>
+            <ol class="timeline" id="timeline"></ol>
+        </section>
+    </article>
+</main>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/ticket.js"></script>
+</body>
+</html>

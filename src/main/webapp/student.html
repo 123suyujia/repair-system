@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>我的报修 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">报</div>
+        <div><h1>智慧校园公共设施报修平台</h1></div>
+    </div>
+    <div class="userbox">
+        <span id="who">…</span>
+        <span id="roleBadge" class="badge">…</span>
+        <button id="logoutButton" class="btn btn-ghost" type="button">退出登录</button>
+    </div>
+</header>
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>我的报修</h1>
+            <p class="muted">查看进度 · 提交新的报修</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="new-ticket.html">＋ 新建报修</a>
+    </div>
+
+    <section class="card">
+        <div class="toolbar">
+            <select id="statusFilter" aria-label="状态筛选">
+                <option value="">全部状态</option>
+                <option value="PENDING">待派单</option>
+                <option value="ASSIGNED">已派单</option>
+                <option value="IN_PROGRESS">处理中</option>
+                <option value="COMPLETED">待验收</option>
+                <option value="CLOSED">已关闭</option>
+                <option value="CANCELLED">已取消</option>
+            </select>
+            <input id="keywordInput" type="search" placeholder="搜索单号 / 标题 / 地点" aria-label="搜索">
+            <button id="searchButton" class="btn btn-outline btn-sm" type="button">筛选</button>
+        </div>
+
+        <p id="listMessage" class="muted">加载中…</p>
+        <div id="listEmpty" class="empty" hidden>暂无报修记录</div>
+        <table id="ticketTable" class="ticket-table" hidden>
+            <thead>
+            <tr>
+                <th>单号</th><th>标题</th><th>分类</th><th>地点</th><th>优先级</th><th>状态</th><th>报修时间</th>
+            </tr>
+            </thead>
+            <tbody id="ticketBody"></tbody>
+        </table>
+
+        <div class="pager">
+            <span id="pageInfo"></span>
+            <button id="prevButton" class="btn btn-outline btn-sm" type="button">上一页</button>
+            <button id="nextButton" class="btn btn-outline btn-sm" type="button">下一页</button>
+        </div>
+    </section>
+</main>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/student.js"></script>
+</body>
+</html>

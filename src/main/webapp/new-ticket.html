@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>新建报修 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">报</div>
+        <div><h1>智慧校园公共设施报修平台</h1></div>
+    </div>
+    <div class="userbox">
+        <span id="who">…</span>
+        <span id="roleBadge" class="badge">…</span>
+        <button id="logoutButton" class="btn btn-ghost" type="button">退出登录</button>
+    </div>
+</header>
+<main class="page">
+    <a class="link-back" href="student.html">← 返回我的报修</a>
+    <h1>新建报修</h1>
+    <p class="muted">描述一下坏了什么、在哪，管理员会尽快派单。</p>
+
+    <section class="card">
+        <form id="ticketForm" class="form-grid" novalidate>
+            <div class="field">
+                <label for="title">标题 *</label>
+                <input id="title" maxlength="100" placeholder="例如：图书馆二楼水龙头漏水" required>
+            </div>
+            <div class="field">
+                <label for="categoryId">分类 *</label>
+                <select id="categoryId" class="input" required></select>
+            </div>
+            <div class="field">
+                <label for="location">地点 *</label>
+                <input id="location" maxlength="120" placeholder="例如：图书馆 2F 东侧卫生间" required>
+            </div>
+            <div class="field">
+                <label for="priority">优先级</label>
+                <select id="priority" class="input">
+                    <option value="LOW">低（72 小时内）</option>
+                    <option value="NORMAL" selected>普通（48 小时内）</option>
+                    <option value="HIGH">高（24 小时内）</option>
+                    <option value="URGENT">紧急（4 小时内）</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="description">详细描述 *</label>
+                <textarea id="description" maxlength="2000" placeholder="发生了什么、持续多久、影响范围…" required></textarea>
+            </div>
+            <p id="formError" class="error" hidden role="alert"></p>
+            <div>
+                <button id="submitButton" type="submit" class="btn btn-primary" style="width:auto">提交报修</button>
+            </div>
+        </form>
+    </section>
+</main>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/new-ticket.js"></script>
+</body>
+</html>

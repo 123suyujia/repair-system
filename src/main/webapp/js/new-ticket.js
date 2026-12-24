@@ -1,0 +1,60 @@
+(function () {
+    'use strict';
+
+    function byId(id) { return document.getElementById(id); }
+
+    function showError(msg) {
+        var box = byId('formError');
+        box.textContent = msg;
+        box.hidden = false;
+    }
+
+    (async function init() {
+        try { await initHeader(); } catch (err) { return; }
+
+        try {
+            var cats = await api.get('categories');
+            var sel = byId('categoryId');
+            cats.forEach(function (c) {
+                var opt = document.createElement('option');
+                opt.value = String(c.id);
+                opt.textContent = c.name;
+                sel.appendChild(opt);
+            });
+        } catch (err) {
+            showError('分类加载失败：' + err.message);
+        }
+
+        byId('ticketForm').addEventListener('submit', async function (ev) {
+            ev.preventDefault();
+            byId('formError').hidden = true;
+
+            var title = byId('title').value.trim();
+            var description = byId('description').value.trim();
+            var categoryId = byId('categoryId').value;
+            var location = byId('location').value.trim();
+            var priority = byId('priority').value;
+
+            if (!title) { showError('请填写标题'); return; }
+            if (!categoryId) { showError('请选择分类'); return; }
+            if (!location) { showError('请填写地点'); return; }
+            if (!description) { showError('请填写详细描述'); return; }
+
+            var btn = byId('submitButton');
+            btn.disabled = true;
+            btn.textContent = '提交中…';
+            try {
+                var created = await api.postForm('tickets', {
+                    title: title, description: description,
+                    categoryId: categoryId, location: location, priority: priority
+                });
+                window.location.href = 'ticket.html?id=' + encodeURIComponent(created.id);
+            } catch (err) {
+                showError(err.message || '提交失败，请重试');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '提交报修';
+            }
+        });
+    })();
+})();

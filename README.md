@@ -6,9 +6,9 @@
 ![Servlet](https://img.shields.io/badge/Servlet-6.0-blue)
 ![MySQL](https://img.shields.io/badge/MySQL-9.6-4479A1)
 ![Maven](https://img.shields.io/badge/Maven-3.9-C71A36)
-![Status](https://img.shields.io/badge/version-v0.1.0-lightgrey)
+![Status](https://img.shields.io/badge/version-v0.2.0-lightgrey)
 
-**当前进度：D1 · v0.1.0 · 项目骨架**（完整 8 天计划见 [PROGRESS.md](PROGRESS.md)）
+**当前进度：D2 · v0.2.0 · 登录与会话**（完整 8 天计划见 [PROGRESS.md](PROGRESS.md)）
 
 ## 这个系统做什么
 
@@ -20,6 +20,8 @@
 
 **状态机**：`PENDING → ASSIGNED → IN_PROGRESS → COMPLETED → CLOSED`（另有 `CANCELLED`）  
 **SLA**：URGENT 4h / HIGH 24h / NORMAL 48h / LOW 72h
+
+**已实现（D2）**：登录 `POST /api/sessions`、当前用户 `GET /api/sessions/current`、退出 `DELETE /api/sessions/current`；登录页 + 工作台占位页；Cookie 会话；`scripts/smoke_auth.py` 16 项冒烟测试全过。
 
 详细需求：[docs/requirements.md](docs/requirements.md) ·
 架构：[docs/architecture.md](docs/architecture.md) ·
@@ -83,6 +85,7 @@ repair-system/
 | [docs/requirements.md](docs/requirements.md) | 需求、角色、状态机、权限矩阵、验收 |
 | [docs/architecture.md](docs/architecture.md) | 分层、依赖规则、错误码、事务、并发 |
 | [docs/database.md](docs/database.md) | 6 张表、索引、种子数据 |
+| [docs/api.md](docs/api.md) | 接口文档（D2 起） |
 | [docs/adr/](docs/adr/) | 4 条架构决策记录 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
 | [PROGRESS.md](PROGRESS.md) | 8 天计划 / 进度 |
@@ -92,3 +95,4 @@ repair-system/
 | 版本 | 日期 | 内容 |
 |---|---|---|
 | v0.1.0 | 2026-12-23 | 需求/架构文档、6 张表 + seed、Maven 骨架、`/api/health` |
+| v0.2.0 | 2026-12-24 | 会话接口（登录/当前用户/退出）、PBKDF2 校验、BaseServlet、登录页 + 工作台占位页、认证冒烟测试 |

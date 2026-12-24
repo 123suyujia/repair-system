@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.2.0] - 2026-12-24（D2）
+
+### Added
+- 会话接口：`POST /api/sessions`（登录 → 201 + `Set-Cookie`）、`GET /api/sessions/current`（200 / 401）、`DELETE /api/sessions/current`（204）
+- 后端：`model/User`、`dao/UserDao`、`service/AuthService`（PBKDF2 校验 + 停用检查）、
+  `dto/SessionUser`、`controller/BaseServlet`（统一异常出口 + requireLogin/requireRole）、
+  `controller/SessionServlet`、`filter/EncodingFilter`（web.xml 注册）
+- 前端：登录页 `index.html`、`css/app.css`、`js/api.js`（统一 fetch / 401 跳登录）、`js/login.js`、
+  登录后 `home.html` + `js/home.js`（显示当前用户、退出）
+- `scripts/smoke_auth.py`：16 项认证冒烟测试（5 个账号登录、401/400/405、退出失效）
+- `docs/api.md`：会话接口文档
+- 登录后先 invalidate 旧 session 再建新 session（防会话固定）；会话 30 分钟超时
+
 ## [v0.1.0] - 2026-12-23（D1）
 
 ### Added

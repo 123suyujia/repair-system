@@ -3,7 +3,7 @@
 | 天 | 日期 | 主题 | 版本 | 状态 |
 |---|---|---|---|---|
 | D1 | 12-23 | 需求+架构+建表+骨架 | v0.1.0 | ✅ |
-| D2 | 12-24 | 登录/会话/角色守卫 | v0.2.0 | ⬜ |
+| D2 | 12-24 | 登录/会话/角色守卫 | v0.2.0 | ✅ |
 | D3 | 12-25 | 报修单：提交/列表/详情 | v0.3.0 | ⬜ |
 | D4 | 12-26 | 状态机核心（派单/接单/完工/确认） | v0.4.0 | ⬜ |
 | D5 | 12-27 | 超时/看板/通知/高频故障 | v0.5.0 | ⬜ |
@@ -23,3 +23,15 @@
 - [x] README / CHANGELOG
 - [x] mvn clean package 通过
 - [x] git init + 提交 + tag v0.1.0
+
+## D2 交付清单（2026-12-24）
+
+- [x] POST /api/sessions（201 + Set-Cookie）、GET/DELETE /api/sessions/current
+- [x] User / UserDao / AuthService（PBKDF2 验证、停用检查）
+- [x] BaseServlet（统一异常 + requireLogin / requireRole）、EncodingFilter
+- [x] SessionUser（不含 password_hash）
+- [x] 登录页 index.html + css/app.css + js/api.js + js/login.js
+- [x] 登录后 home.html + js/home.js（当前用户、退出）
+- [x] scripts/smoke_auth.py — 16/16 通过；浏览器登录流程通过
+- [x] docs/api.md、README、CHANGELOG
+- [x] tag v0.2.0

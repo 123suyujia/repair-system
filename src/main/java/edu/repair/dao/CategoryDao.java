@@ -35,9 +35,4 @@ public final class CategoryDao {
             }
         }
     }
-
-    /** 在事务连接内，供创建工单时校验分类。 */
-    public static Category findByIdOrNull(Connection c, int id) throws SQLException {
-        return findById(c, id);
-    }
 }

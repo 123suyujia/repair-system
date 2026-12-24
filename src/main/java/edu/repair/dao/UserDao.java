@@ -9,6 +9,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /** app_user 的数据访问：只做 SQL，业务判断不在这里。 */
 public final class UserDao {
@@ -23,6 +25,31 @@ public final class UserDao {
             ps.setString(1, username);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? map(rs) : null;
+            }
+        }
+    }
+
+    public static List<User> findAll(Connection c) throws SQLException {
+        String sql = "SELECT " + COLUMNS + " FROM app_user ORDER BY id";
+        try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            List<User> users = new ArrayList<>();
+            while (rs.next()) {
+                users.add(map(rs));
+            }
+            return users;
+        }
+    }
+
+    public static List<User> findByRole(Connection c, Role role) throws SQLException {
+        String sql = "SELECT " + COLUMNS + " FROM app_user WHERE role = ? ORDER BY id";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, role.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                List<User> users = new ArrayList<>();
+                while (rs.next()) {
+                    users.add(map(rs));
+                }
+                return users;
             }
         }
     }

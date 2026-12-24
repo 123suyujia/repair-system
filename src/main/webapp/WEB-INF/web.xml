@@ -6,6 +6,15 @@
     <display-name>repair-system</display-name>
 
     <filter>
+        <filter-name>securityHeadersFilter</filter-name>
+        <filter-class>edu.repair.filter.SecurityHeadersFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>securityHeadersFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <filter>
         <filter-name>encodingFilter</filter-name>
         <filter-class>edu.repair.filter.EncodingFilter</filter-class>
     </filter>

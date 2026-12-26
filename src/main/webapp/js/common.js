@@ -64,4 +64,36 @@
         if (text !== undefined && text !== null) e.textContent = text;
         return e;
     };
+
+    /** 工单列表的一行（学生/管理员/维修工共用）。extraPerson 传了就在时间列前多一列（管理员=维修工，维修工=报修人）。 */
+    window.ticketRow = function (t, extraPerson) {
+        var tr = document.createElement('tr');
+
+        var tdNo = document.createElement('td');
+        tdNo.appendChild(el('span', 'ticket-no', t.ticketNo));
+        tr.appendChild(tdNo);
+
+        var tdTitle = document.createElement('td');
+        var a = el('a', null, t.title);
+        a.href = 'ticket.html?id=' + encodeURIComponent(t.id);
+        tdTitle.appendChild(a);
+        tr.appendChild(tdTitle);
+
+        tr.appendChild(el('td', null, t.categoryName || '—'));
+        tr.appendChild(el('td', null, t.location || '—'));
+
+        var tdPri = document.createElement('td');
+        tdPri.appendChild(el('span', 'priority-' + t.priority, priorityText(t.priority)));
+        tr.appendChild(tdPri);
+
+        var tdStatus = document.createElement('td');
+        tdStatus.appendChild(el('span', 'badge-status status-' + t.status, statusText(t.status)));
+        if (t.overdue) tdStatus.appendChild(el('span', 'badge-status badge-overdue', '已超时'));
+        tr.appendChild(tdStatus);
+
+        if (arguments.length > 1) tr.appendChild(el('td', null, extraPerson || '—'));
+        tr.appendChild(el('td', null, t.createdAt || '—'));
+        return tr;
+    };
+
 })();

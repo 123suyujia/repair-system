@@ -1,11 +1,6 @@
 (function () {
     'use strict';
 
-    var STATUS_TEXT = {
-        PENDING: '待派单', ASSIGNED: '已派单', IN_PROGRESS: '处理中',
-        COMPLETED: '待验收', CLOSED: '已关闭', CANCELLED: '已取消'
-    };
-    var PRIORITY_TEXT = { LOW: '低', NORMAL: '普通', HIGH: '高', URGENT: '紧急' };
     var ACTION_TEXT = {
         SUBMIT: '提交报修', ASSIGN: '派单', REASSIGN: '改派', ACCEPT: '接单',
         COMPLETE: '完工', CONFIRM: '确认关闭', REJECT: '驳回返工', CANCEL: '撤单', URGE: '催办'
@@ -22,12 +17,12 @@
 
         byId('dTitle').textContent = t.title;
         byId('dNo').textContent = t.ticketNo;
-        byId('dStatus').textContent = STATUS_TEXT[t.status] || t.status;
+        byId('dStatus').textContent = statusText(t.status);
         byId('dStatus').className = 'badge-status status-' + t.status;
 
         text('dCategory', t.categoryName);
         text('dLocation', t.location);
-        text('dPriority', PRIORITY_TEXT[t.priority] || t.priority);
+        text('dPriority', priorityText(t.priority));
         text('dReporter', t.reporterName);
         text('dAssignee', t.assigneeName);
         text('dCreated', t.createdAt);
@@ -65,8 +60,8 @@
             var li = document.createElement('li');
             var who = e.actorName || '系统';
             var act = ACTION_TEXT[e.action] || e.action;
-            var from = e.fromStatus ? (STATUS_TEXT[e.fromStatus] || e.fromStatus) : null;
-            var to = e.toStatus ? (STATUS_TEXT[e.toStatus] || e.toStatus) : null;
+            var from = e.fromStatus ? (statusText(e.fromStatus)) : null;
+            var to = e.toStatus ? (statusText(e.toStatus)) : null;
             var head = who + ' · ' + act + (from && to ? '（' + from + ' → ' + to + '）' : (to ? '（→ ' + to + '）' : ''));
             li.appendChild(el('span', null, head));
             if (e.note) li.appendChild(el('div', 'muted', '备注：' + e.note));

@@ -5,8 +5,8 @@
 | D1 | 12-23 | 需求+架构+建表+骨架 | v0.1.0 | ✅ |
 | D2 | 12-24 | 登录/会话/角色守卫 | v0.2.0 | ✅ |
 | D3 | 12-25 | 报修单：提交/列表/详情 | v0.3.0 | ✅ |
-| D4 | 12-26 | 状态机核心（派单/接单/完工/确认） | v0.4.0 | ⬜ |
-| D5 | 12-27 | 超时/看板/通知/高频故障 | v0.5.0 | ⬜ |
+| D4 | 12-26 | 状态机核心（派单/接单/完工/确认） | v0.4.0 | ✅ |
+| D5 | 12-27 | 超时/看板/通知/高频故障 | v0.5.0 | ✅ |
 | D6 | 12-28 | 照片上传 + 三端界面 | v0.6.0 | ⬜ |
 | D7 | 12-29 | 测试 + 文档 + 修 bug | v0.9.0 | ⬜ |
 | D8 | 12-30 | 发布（README/CHANGELOG/Release） | v1.0.0 | ⬜ |
@@ -47,3 +47,24 @@
 - [x] 26 项接口冒烟全过；浏览器流程：登录→列表→新建→提交→详情
 - [x] docs/api.md + README/CHANGELOG
 - [x] tag v0.3.0
+
+## D4 交付清单（2026-12-26）
+
+- [x] TicketStateMachine（8 条合法迁移）+ TicketStateMachineTest（48 组合 + 权限/归属/allowedActions）
+- [x] POST /api/tickets/{id}/transitions（ASSIGN/REASSIGN/ACCEPT/COMPLETE/CONFIRM/REJECT/CANCEL）
+- [x] 乐观锁 UPDATE ... WHERE id=? AND status=? AND version=? → 0 行 → 409 CONFLICT
+- [x] 每次流转：ticket_event + notification + 对应字段（accepted/completed/closed/completion_note/rating）
+- [x] allowedActions 放进详情；ticket.html 动态操作面板
+- [x] smoke_state_machine.py 46/46（含并发接单 1 成功 1 409）
+- [x] tag v0.4.0
+
+## D5 交付清单（2026-12-26，和 D4 同一天）
+
+- [x] GET /api/tickets?overdue=true|false + 「已超时」徽标
+- [x] GET /api/stats/overview（总数/byStatus/overdue/MTTR/SLA 达成率/满意度/分类分布）
+- [x] 7 天高频故障（同地点+同分类 ≥3 单）
+- [x] GET /api/users/technicians（在办单数）
+- [x] 通知中心 API + notifications.html + 铃铛未读数
+- [x] admin.html 看板 + technician.html 我的任务 + ticket.html 操作区
+- [x] smoke_dashboard.py 40/40；浏览器 E2E 全流程通过
+- [x] tag v0.5.0

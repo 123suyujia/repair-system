@@ -62,3 +62,18 @@
 | 10 | CANCELLED | LOW | 二食堂门口积水（误报） |
 
 时间均用 `NOW() ± INTERVAL` 写，随时重跑 `seed.sql` 都能得到当天的演示数据。
+
+## D4 状态流转时的字段约定
+
+| 动作 | 写的字段 |
+|---|---|
+| ASSIGN / REASSIGN | `status=ASSIGNED, assignee_id=新工, accepted_at=NULL, version+1` |
+| ACCEPT | `status=IN_PROGRESS, accepted_at=NOW(), version+1` |
+| COMPLETE | `status=COMPLETED, completed_at=NOW(), completion_note=note, version+1` |
+| CONFIRM | `status=CLOSED, closed_at=NOW(), rating, rating_comment, version+1` |
+| REJECT | `status=IN_PROGRESS, completed_at=NULL, completion_note=NULL, version+1` |
+| CANCEL | `status=CANCELLED, closed_at=NOW(), version+1` |
+
+- 每次流转以 `WHERE id=? AND status=? AND version=?` 做条件更新；0 行 → 409 `CONFLICT`。
+- 同一事务内写 `ticket_event`（from→to）和 `notification`。
+- 另有 D4 起写入的通知类型：SUBMITTED、ASSIGNED、REASSIGNED、ACCEPTED、COMPLETED、CLOSED、REJECTED、CANCELLED。

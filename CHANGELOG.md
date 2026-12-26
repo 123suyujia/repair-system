@@ -1,5 +1,40 @@
 # Changelog
 
+## [v0.5.0] - 2026-12-26（D5）
+
+### Added
+- 超时筛选：`GET /api/tickets?overdue=true|false`；列表/详情的 overdue 标记，前端「已超时」徽标
+- `GET /api/stats/overview`：total、byStatus、overdue、MTTR、SLA 达成率、满意度、分类分布、
+  7 天高频故障（同地点+同分类 ≥3 单）；按角色限定范围（管理员全局 / 学生自己 / 维修工自己）
+- `GET /api/users/technicians`（ADMIN）：维修工 + 在办单数（派单负载）
+- 通知中心：`GET /api/notifications`、`/unread-count`、`POST /{id}/read`、`/read-all`；
+  通知类型 SUBMITTED/ASSIGNED/REASSIGNED/ACCEPTED/COMPLETED/CLOSED/REJECTED/CANCELLED
+- 页面：`admin.html`（KPI 看板 + 分类分布 + 高频故障 + 全部工单筛选）、
+  `technician.html`（我的任务）、`notifications.html`（通知中心，全部已读）、
+  所有页面顶部 🔔 未读数（common.js）
+- `ticket.html` 动态操作区按 `allowedActions` 显示 派单/改派/接单/完工/确认/驳回/撤单 表单
+- `scripts/smoke_dashboard.py` 40 项（看板↔列表逐项一致、overdue、负载、通知、高频）
+
+### Changed
+- `TicketDao` 的 count/findPage 增加 overdue 过滤参数
+- 重新运行 `db/seed.sql`（时间相对 NOW()，让演示数据不过期）
+
+## [v0.4.0] - 2026-12-26（D4）
+
+### Added
+- `state/TicketStateMachine`：6 状态 × 8 动作的**唯一**转换表 + 角色/归属校验 + `allowedActions`
+- `TicketStateMachineTest`：48 种 (from, action) 全枚举 + 权限/归属/allowedActions（7 个 @Test）
+- `POST /api/tickets/{id}/transitions`：ASSIGN / REASSIGN / ACCEPT / COMPLETE / CONFIRM / REJECT / CANCEL
+- 乐观锁：`TicketDao` 六个条件 UPDATE（`WHERE id=? AND status=? AND version=?`），0 行 → 409 CONFLICT
+- 每次流转同事务：ticket_event + notification（派单/改派/接单/完工/确认/驳回/撤单/提交 均有通知）
+- `TicketDetailView.allowedActions`（前端按它渲染操作区）；`TransitionRequest` 入参 DTO
+- `scripts/smoke_state_machine.py` 46 项（主流程/驳回返工/撤单/改派/并发接单 1 成功 1 409）
+- 前端：ticket.html 动态操作面板、admin/technician 页面（与 D5 一起上线）
+
+### Changed
+- 详情接口返回值新增 `allowedActions`
+- 创建工单时额外给管理员发 SUBMITTED 通知
+
 ## [v0.3.0] - 2026-12-24（D3）
 
 ### Added

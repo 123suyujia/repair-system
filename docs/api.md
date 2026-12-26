@@ -136,3 +136,84 @@ form-urlencoded：`title`（≤100）、`description`（≤2000）、`categoryId
 ### GET `/api/categories`
 
 登录即可。返回 `[{id, name, sort}]`（只返回 active 的分类）。
+
+## 状态流转 transitions（D4）
+
+### POST `/api/tickets/{id}/transitions`
+
+`Content-Type: application/x-www-form-urlencoded`，登录后调用。
+**所有状态迁移只能走这里**（唯一真相来源 `TicketStateMachine`）。
+
+| action | 允许 from → to | 谁 | 额外参数 |
+|---|---|---|---|
+| ASSIGN | PENDING → ASSIGNED | ADMIN | `assigneeId` 必填（启用中的 TECHNICIAN） |
+| REASSIGN | ASSIGNED / IN_PROGRESS → ASSIGNED | ADMIN | `assigneeId` 必填（不能是同一个人） |
+| ACCEPT | ASSIGNED → IN_PROGRESS | 被派的维修工 | 无 |
+| COMPLETE | IN_PROGRESS → COMPLETED | 被派的维修工 | `note` 必填（处理说明 → completion_note） |
+| CONFIRM | COMPLETED → CLOSED | 该单报修人 | `rating` 可选 1–5；`ratingComment` 可选 ≤500 |
+| REJECT | COMPLETED → IN_PROGRESS | 该单报修人 | `note` 必填（驳回原因） |
+| CANCEL | PENDING → CANCELLED | 该单报修人 | `note` 可选 |
+
+成功：**200**，`data` 是更新后的 TicketDetailView（含 `events`、`allowedActions`、`version` 已 +1）。
+**每次流转 version +1，并在同一事务里写 ticket_event + notification。**
+
+错误判定顺序：未登录 401 → action 格式不对 400 → 工单不存在 404 → 角色/归属不对 403 → 当前状态不允许 409；其它业务校验（assigneeId/note 是否必填等）为 400。
+
+| HTTP | 场景 |
+|---|---|
+| 400 | action 非法/缺必填 note/assigneeId 不存在或不是维修工/评分不在 1–5 |
+| 403 | 角色不对；不是这张单的报修人；不是被派的维修工 |
+| 404 | 工单不存在 |
+| 409 `INVALID_TRANSITION` | 当前状态不允许该 action（如对已关闭的单再 CONFIRM） |
+| 409 `CONFLICT` | 乐观锁冲突：`UPDATE ... WHERE id=? AND status=? AND version=?` 影响 0 行（别人先改了） |
+
+其它行为：
+- COMPLETE 会写 `completed_at`、`completion_note`；REJECT 会清空这两个字段（返工）。
+- ACCEPT 写 `accepted_at`；REASSIGN 清空 `accepted_at`（新维修工要重新接单）。
+- CONFIRM 写 `closed_at`、`rating`、`rating_comment`；CANCEL 也写 `closed_at` 作为终态时间。
+- `GET /api/tickets/{id}` 的 `allowedActions` 列出**当前用户此刻**能做的动作（前端按它画按钮）。
+
+### 超时筛选（D5）
+
+`GET /api/tickets?overdue=true|false`（可与 status/categoryId/keyword/page/size 一起用）。
+`overdue = due_at < NOW() AND status NOT IN ('CLOSED','CANCELLED')`，详情/列表里的 `overdue` 布尔字段同义。
+
+## 看板 stats（D5）
+
+### GET `/api/stats/overview`
+
+登录即可；**范围按角色自动限定**：ADMIN 全部 / STUDENT 自己报的 / TECHNICIAN 派给自己的。
+
+| 字段 | 含义 |
+|---|---|
+| scope | 当前角色：ADMIN / STUDENT / TECHNICIAN |
+| total | 范围内的工单总数 |
+| byStatus | 6 个状态计数（合计 = total） |
+| overdue | 超时未关闭的单数 |
+| mttrHours | MTTR：有 `completed_at` 的单，`completed_at - created_at` 均值（小时，四舍五入 2 位；没有则 null） |
+| slaEvaluated | 有 completedAt 的单数（SLA 分母） |
+| slaMet | 其中 `completed_at <= due_at` 的数量 |
+| slaMetRate | slaMet / slaEvaluated（0–1；无则 null） |
+| satisfactionAvg / satisfactionCount | 有评分的单的 AVG(rating) / 评价条数 |
+| byCategory | `[{categoryId, name, count}]` — 分类分布，count 合计 = total |
+| highFrequency | 近 7 天、同 location + 同 category、非 CANCELLED、**≥3 单** → `[{location, categoryId, categoryName, count, latestTicketId}]` |
+
+### GET `/api/users/technicians`（D5，仅 ADMIN）
+
+派单时用：启用中的维修工 + **当前在办单数**（status in ASSIGNED / IN_PROGRESS），按负载升序：
+
+```json
+{"id":2,"username":"tech01","displayName":"王师傅","phone":"13800000001","activeCount":2}
+```
+
+## 通知 notifications（D5）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/notifications?unread=true|false&page=1&size=20` | 我的通知（size ≤ 50）。`data={items,page,size,total,totalPages,unread}`；item: `{id,ticketId,ticketNo,ticketTitle,type,content,read,createdAt}` |
+| GET | `/api/notifications/unread-count` | `{"count": n}` |
+| POST | `/api/notifications/{id}/read` | 标记一条已读；只能标自己的（别人的 → 404） |
+| POST | `/api/notifications/read-all` | 全部已读 → `{"updated": n}` |
+
+通知触发：SUBMITTED → 管理员；ASSIGNED/REASSIGNED → 新维修工 + 报修人（改派还通知原维修工）；
+ACCEPTED / COMPLETED → 报修人；CLOSED / REJECTED → 维修工；CANCELLED → 管理员。

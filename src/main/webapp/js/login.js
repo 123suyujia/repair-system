@@ -20,7 +20,11 @@
         button.textContent = '登录中…';
         try {
             var me = await api.postForm('sessions', { username: username, password: password }, { redirectOn401: false });
-            window.location.href = (me && me.role === 'STUDENT') ? 'student.html' : 'home.html';
+            var dest = 'home.html';
+            if (me && me.role === 'STUDENT') dest = 'student.html';
+            else if (me && me.role === 'TECHNICIAN') dest = 'technician.html';
+            else if (me && me.role === 'ADMIN') dest = 'admin.html';
+            window.location.href = dest;
         } catch (err) {
             showError(err.message || '登录失败，请重试');
         } finally {

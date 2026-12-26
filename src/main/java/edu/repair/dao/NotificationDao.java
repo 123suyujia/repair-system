@@ -28,6 +28,9 @@ public final class NotificationDao {
                 ps.setLong(2, ticketId);
             }
             ps.setString(3, type);
+            if (content != null && content.length() > 500) {
+                content = content.substring(0, 497) + "...";
+            }
             ps.setString(4, content);
             ps.executeUpdate();
         }

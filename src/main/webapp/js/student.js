@@ -35,6 +35,7 @@
 
         var tdStatus = document.createElement('td');
         tdStatus.appendChild(el('span', 'badge-status status-' + t.status, STATUS_TEXT[t.status] || t.status));
+        if (t.overdue) tdStatus.appendChild(el('span', 'badge-status badge-overdue', '已超时'));
         tr.appendChild(tdStatus);
 
         tr.appendChild(el('td', null, t.createdAt || '—'));

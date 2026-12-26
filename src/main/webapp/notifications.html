@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>通知中心 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">报</div>
+        <div><h1>智慧校园公共设施报修平台</h1></div>
+    </div>
+    <div class="userbox">
+        <span id="who">…</span>
+        <span id="roleBadge" class="badge">…</span>
+        <button id="logoutButton" class="btn btn-ghost" type="button">退出登录</button>
+    </div>
+</header>
+<main class="page">
+    <div class="page-head">
+        <div>
+            <h1>通知中心</h1>
+            <p class="muted">共 <span id="notifTotal">—</span> 条 · 未读 <span id="notifUnread">—</span> 条</p>
+        </div>
+        <button id="readAllButton" class="btn btn-outline btn-sm" type="button">全部标记已读</button>
+    </div>
+
+    <section class="card">
+        <p id="notifMessage" class="muted">加载中…</p>
+        <div id="notifEmpty" class="empty" hidden>暂无通知</div>
+        <ul id="notifList" class="notif-list"></ul>
+    </section>
+</main>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/notifications.js"></script>
+</body>
+</html>

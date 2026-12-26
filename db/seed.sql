@@ -149,6 +149,9 @@ WHERE building = '';
 -- v1.2.0：每张演示单关联对应资产
 UPDATE ticket SET asset_id = id WHERE id BETWEEN 1 AND 10;
 
+-- v1.2.1 两条演示预约时间（期望上门时间）
+UPDATE ticket SET preferred_at = DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE id IN (1, 2);
+
 -- 时间线：每张单的流转记录（与上面状态一致）
 INSERT INTO ticket_event (ticket_id, actor_id, action, from_status, to_status, note, created_at) VALUES
 (1, 4, 'SUBMIT', NULL, 'PENDING', NULL, DATE_SUB(NOW(), INTERVAL 30 HOUR)),

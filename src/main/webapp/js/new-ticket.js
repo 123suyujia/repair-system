@@ -86,6 +86,7 @@
             var location = byId('location').value.trim();
             var building = byId('building').value;
             var assetId = byId('assetId').value;
+            var preferredAt = byId('preferredAt').value;
             var priority = byId('priority').value;
 
             if (!title) { showError('请填写标题'); return; }
@@ -101,7 +102,7 @@
                 var created = await api.postForm('tickets', {
                     title: title, description: description,
                     categoryId: categoryId, location: location, building: building,
-                    assetId: assetId, priority: priority
+                    assetId: assetId, preferredAt: preferredAt, priority: priority
                 });
                 window.location.href = 'ticket.html?id=' + encodeURIComponent(created.id);
             } catch (err) {

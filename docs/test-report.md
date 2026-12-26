@@ -21,7 +21,8 @@
 | 导出 + 操作日志（v1.0.2） | `python3 scripts/smoke_export_audit.py` | 12 | ✅ 12/12 |
 | 宿管楼栋 + 审计查询（v1.1.0） | `python3 scripts/smoke_dorm_audit.py` | 33 | ✅ 33/33 |
 | 资产台账 + 二维码（v1.2.0） | `python3 scripts/smoke_asset.py` | 29 | ✅ 29/29 |
-| **合计** | | **264 个断言** | ✅ 全绿 |
+| 预约上门 + 催办（v1.2.1） | `python3 scripts/smoke_appointment.py` | 21 | ✅ 21/21 |
+| **合计** | | **285 个断言** | ✅ 全绿 |
 
 另外做了浏览器端到端（无头 Chrome）：学生注册报修→管理员派单→维修工接单/完工→学生 5 星确认→通知已读；
 5 步进度条 / 照片上传缩略图 / 手机 390×844 响应式 / XSS 文本化（`window.__xss === undefined`）均通过。
@@ -182,7 +183,7 @@ mysql -uroot -p repair_system < db/seed.sql
 | 连接池 | Tomcat JDBC：initial 2 / maxIdle 10 / maxActive 20 / maxWait 3000ms / `SELECT 1` 校验 |
 
 > `scripts/smoke_scale.py` 需要 `mysql` 命令行 + REPAIR_DB_* 环境变量；它会临时插入 30 个学生账号，
-> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表的 264 个断言，是单独的补测。
+> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表的 285 个断言，是单独的补测。
 
 ## 7. v1.0.2 补齐：操作日志 + CSV 导出（12 个断言）
 
@@ -206,7 +207,7 @@ mysql -uroot -p repair_system < db/seed.sql
 - `GET /api/buildings` 200（含 3号宿舍楼），未登录 401
 - 新建报修：不带 building → 400；building 非法 → 400；带 3号宿舍楼 → 201 且宿管范围 +1（其他宿管不受影响）
 - `/api/audit-logs`：ADMIN 200 + 字段齐全 + keyword 过滤（无匹配 0）；学生/宿管 403、未登录 401、page=0 → 400
-- 全量复跑：**264 断言全绿**（14 JUnit + 250 接口：22/26/46/40/17/25/12/33）
+- 全量复跑：**285 断言全绿**（14 JUnit + 271 接口：22/26/46/40/17/25/12/33）
 
 ## 9. v1.2.0 资产台账 + 二维码（29 个断言）
 
@@ -218,3 +219,12 @@ mysql -uroot -p repair_system < db/seed.sql
   停用资产报修 → 400；不存在 assetId → 400
 - 浏览器 E2E：`index.html?asset=AS-0001` → 登录 → new-ticket 自动选中设备并带出 楼栋/分类/地点；
   asset.html 二维码 canvas 生成；admin assets.html 新增 UI-9001 并搜索到
+
+## 10. v1.2.1 预约上门 + 催办（21 个断言）
+
+- preferredAt：不带 → null；带 datetime-local → 回显 `YYYY-MM-DD HH:MM:SS`；详情/列表都有；
+  过去时间 / 超过 60 天 / 格式错 → 400
+- 催办：未登录 401；别的学生、管理员、维修工 → 403；不存在 → 404
+- 报修人催办 → 200 + 事件 `URGE`（from=to=PENDING）+ note；状态/version 不变；管理员未读 +1；通知类型 `URGED`
+- 24h 内第二次 → 429 TOO_MANY_REQUESTS；已关闭/已取消 → 409 INVALID_STATE
+- 浏览器 E2E：new-ticket 带 datetime-local → 详情显示「期望上门」→ 催办按钮 → 时间线「张三 · 催办」→ 第二次报 24h 提示

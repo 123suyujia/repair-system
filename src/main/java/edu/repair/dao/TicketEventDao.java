@@ -35,6 +35,18 @@ public final class TicketEventDao {
         }
     }
 
+    /** 最近一次催办（URGE）的时间；没有则 null。 */
+    public static java.time.LocalDateTime findLastUrgeAt(Connection c, long ticketId) throws SQLException {
+        String sql = "SELECT MAX(created_at) FROM ticket_event WHERE ticket_id = ? AND action = 'URGE'";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, ticketId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return toLdt(rs.getTimestamp(1));
+            }
+        }
+    }
+
     public static List<TicketEventView> findByTicket(Connection c, long ticketId) throws SQLException {
         String sql = "SELECT e.id, e.action, e.actor_id, u.display_name AS actor_name, "
                 + "e.from_status, e.to_status, e.note, e.created_at "

@@ -26,6 +26,7 @@ public record TicketView(
         String status,
         int version,
         String dueAt,
+        String preferredAt,
         String acceptedAt,
         String completedAt,
         String closedAt,
@@ -57,6 +58,7 @@ public record TicketView(
         m.put("status", status);
         m.put("version", version);
         m.put("dueAt", dueAt);
+        m.put("preferredAt", preferredAt);
         m.put("acceptedAt", acceptedAt);
         m.put("completedAt", completedAt);
         m.put("closedAt", closedAt);

@@ -70,6 +70,13 @@ public class TicketServlet extends BaseServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String path = req.getPathInfo();
+        if (path != null && path.endsWith("/urge")) {
+            long ticketId = parseUrgeTicketId(path);
+            SessionUser actor = requireLogin(req);
+            TicketDetailView detail = TicketService.urge(actor, ticketId, req.getParameter("note"));
+            Json.ok(resp, "已催办", detail.toJson());
+            return;
+        }
         if (path != null && path.endsWith("/attachments")) {
             SessionUser actor = requireLogin(req);
             long ticketId = parseAttachmentTicketId(path);
@@ -98,6 +105,7 @@ public class TicketServlet extends BaseServlet {
                 req.getParameter("location"),
                 req.getParameter("building"),
                 req.getParameter("assetId"),
+                req.getParameter("preferredAt"),
                 req.getParameter("priority"));
         resp.setHeader("Location", req.getContextPath() + "/api/tickets/" + created.id());
         Json.send(resp, 201, "SUCCESS", "报修提交成功", created.toJson());
@@ -163,6 +171,17 @@ public class TicketServlet extends BaseServlet {
         if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
         String[] parts = s.split("/");
         if (parts.length != 2 || !"attachments".equals(parts[1])) {
+            throw ApiException.notFound("接口不存在");
+        }
+        return parseId("/" + parts[0]);
+    }
+
+    /** /{id}/urge → 返回 id */
+    private static long parseUrgeTicketId(String path) {
+        String s = path.startsWith("/") ? path.substring(1) : path;
+        if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        String[] parts = s.split("/");
+        if (parts.length != 2 || !"urge".equals(parts[1])) {
             throw ApiException.notFound("接口不存在");
         }
         return parseId("/" + parts[0]);

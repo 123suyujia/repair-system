@@ -69,7 +69,7 @@ python3 scripts/smoke_state_machine.py | tail -2
 ## 7. 收尾
 
 - 健康检查：`GET /api/health` → `version 1.0.0 · database UP`
-- 测试：`mvn test`（14）+ `scripts/run_all_smoke.sh`（250，9 套）→ **264 断言全绿**
+- 测试：`mvn test`（14）+ `scripts/run_all_smoke.sh`（271，10 套）→ **285 断言全绿**
 - 演示完记得 `mysql ... < db/seed.sql` 恢复干净数据。
 
 ## 附：curl 快速体验（管理员）
@@ -98,3 +98,11 @@ curl -s -b /tmp/c.txt "$BASE/api/tickets?status=PENDING&size=3" | head -c 400
 - 用手机/浏览器扫码（或直接打开 `index.html?asset=AS-0001`）→ 登录 → 自动跳新建报修，
   设备已选、楼栋/分类/地点已带出 → 提交 → 详情里有「资产：AS-0001 …」链接
 - 宿管登录 → 资产台账：只看到 3号宿舍楼；看不到别楼栋资产（403）
+
+## 10. 预约上门 + 催办（v1.2.1）
+
+- 学生新建报修：多了一个「期望上门时间（可选）」datetime-local
+- 提交后详情显示「期望上门」；三端列表多了一列「期望上门」
+- 学生（报修人，未结束）详情页出现「催办」框 → 点「催办」→ 时间线多一条「张三 · 催办」
+- 管理员收到「催办：单号 标题」通知，未读数 +1
+- 24 小时内再点一次 → 提示「24 小时内已催办过一次，请稍后再试」（429）

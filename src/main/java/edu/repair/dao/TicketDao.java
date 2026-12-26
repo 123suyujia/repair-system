@@ -24,7 +24,7 @@ public final class TicketDao {
             "t.id, t.ticket_no, t.title, t.description, t.category_id, c.name AS category_name, "
           + "t.location, t.building, t.asset_id, ast.code AS asset_code, ast.name AS asset_name, t.reporter_id, r.display_name AS reporter_name, "
           + "t.assignee_id, a.display_name AS assignee_name, "
-          + "t.priority, t.status, t.version, t.due_at, t.accepted_at, t.completed_at, t.closed_at, "
+          + "t.priority, t.status, t.version, t.due_at, t.preferred_at, t.accepted_at, t.completed_at, t.closed_at, "
           + "t.completion_note, t.rating, t.rating_comment, t.created_at, t.updated_at ";
 
     private static final String FROM_JOIN =
@@ -131,11 +131,11 @@ public final class TicketDao {
     public static long insert(Connection c, String ticketNo, String title, String description,
                               int categoryId, String location, String building, Long assetId,
                               long reporterId, String priority, String status, int version,
-                              LocalDateTime dueAt) throws SQLException {
+                              LocalDateTime dueAt, LocalDateTime preferredAt) throws SQLException {
         String sql = "INSERT INTO ticket "
                 + "(ticket_no, title, description, category_id, location, building, asset_id, reporter_id, assignee_id, "
-                + " priority, status, version, due_at, created_at, updated_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NOW(), NOW())";
+                + " priority, status, version, due_at, preferred_at, created_at, updated_at) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, NOW(), NOW())";
         try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, ticketNo);
             ps.setString(2, title);
@@ -149,6 +149,7 @@ public final class TicketDao {
             ps.setString(10, status);
             ps.setInt(11, version);
             ps.setObject(12, dueAt);
+            ps.setObject(13, preferredAt);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -284,6 +285,7 @@ public final class TicketDao {
                 status.name(),
                 rs.getInt("version"),
                 Time.text(due),
+                Time.text(toLdt(rs.getTimestamp("preferred_at"))),
                 Time.text(toLdt(rs.getTimestamp("accepted_at"))),
                 Time.text(toLdt(rs.getTimestamp("completed_at"))),
                 Time.text(toLdt(rs.getTimestamp("closed_at"))),

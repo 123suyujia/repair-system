@@ -82,6 +82,7 @@ CREATE TABLE ticket (
   status           ENUM('PENDING','ASSIGNED','IN_PROGRESS','COMPLETED','CLOSED','CANCELLED') NOT NULL DEFAULT 'PENDING',
   version          INT          NOT NULL DEFAULT 0,
   due_at           DATETIME     NOT NULL,
+  preferred_at     DATETIME     NULL COMMENT '期望上门时间（报修人预约）',
   accepted_at      DATETIME     NULL,
   completed_at     DATETIME     NULL,
   closed_at        DATETIME     NULL,

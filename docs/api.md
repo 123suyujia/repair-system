@@ -298,3 +298,15 @@ ACCEPTED / COMPLETED → 报修人；CLOSED / REJECTED → 维修工；CANCELLED
 - TicketView 新增：`assetId, assetCode, assetName`（可空）
 - 前端：`assets.html`（列表 + ADMIN 增改；宿管只读本楼栋）、`asset.html?id=`（详情 + 二维码 + 历史工单）、
   `new-ticket.html?asset=CODE` 自动预选设备；`index.html?asset=CODE` 登录后直达预填
+
+## v1.2.1 预约上门 + 催办
+
+- `POST /api/tickets` 新增可选字段 `preferredAt`（`YYYY-MM-DDTHH:mm` 或 `YYYY-MM-DD HH:mm:ss`）：
+  必须晚于现在、≤60 天；不规范/过去/太远 → 400；不传 → null
+- `TicketView` 新增 `preferredAt`（null 或 `YYYY-MM-DD HH:MM:SS`）
+- `POST /api/tickets/{id}/urge` — 报修人催办（可带 `note` ≤500）：
+  - 仅该单报修人（否则 403）；工单未结束（CLOSED/CANCELLED → 409 `INVALID_STATE`）
+  - 同一单 24h 内只能催一次（→ 429 `TOO_MANY_REQUESTS`）
+  - 写 `ticket_event`：`action=URGE`，`from_status=to_status=当前状态`，不改 status/version
+  - 通知管理员：type=`URGED`，content 以「催办：」开头
+  - 成功 200 返回 TicketDetailView（含最新 events）

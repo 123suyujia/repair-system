@@ -4,7 +4,7 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 BASE="${1:-http://localhost:8080/repair-system}"
-for s in smoke_auth.py smoke_tickets.py smoke_state_machine.py smoke_dashboard.py smoke_photos.py smoke_security.py smoke_export_audit.py smoke_dorm_audit.py smoke_asset.py; do
+for s in smoke_auth.py smoke_tickets.py smoke_state_machine.py smoke_dashboard.py smoke_photos.py smoke_security.py smoke_export_audit.py smoke_dorm_audit.py smoke_asset.py smoke_appointment.py; do
   echo "==== $s"
   python3 "$DIR/$s" "$BASE" | tail -1
 done

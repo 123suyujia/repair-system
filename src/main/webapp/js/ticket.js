@@ -40,6 +40,7 @@
         text('dAssignee', t.assigneeName);
         text('dCreated', t.createdAt);
         text('dDue', t.dueAt ? t.dueAt + (t.overdue ? '（已超时）' : '') : '—');
+        text('dPreferred', t.preferredAt);
         byId('dDescription').textContent = t.description || '';
 
         var cc = byId('completionCard');
@@ -188,7 +189,9 @@
             var act = ACTION_TEXT[e.action] || e.action;
             var from = e.fromStatus ? (statusText(e.fromStatus)) : null;
             var to = e.toStatus ? (statusText(e.toStatus)) : null;
-            var head = who + ' · ' + act + (from && to ? '（' + from + ' → ' + to + '）' : (to ? '（→ ' + to + '）' : ''));
+            var change = e.action === 'URGE' ? ''
+                    : (from && to ? '（' + from + ' → ' + to + '）' : (to ? '（→ ' + to + '）' : ''));
+            var head = who + ' · ' + act + change;
             li.appendChild(el('span', null, head));
             if (e.note) li.appendChild(el('div', 'muted', '备注：' + e.note));
             li.appendChild(el('span', 't-time', e.createdAt || ''));
@@ -261,7 +264,10 @@
         area.textContent = '';
         byId('actionError').hidden = true;
 
-        if (!allowed.length) { card.hidden = true; return; }
+        var hasUrge = !!(me && me.role === 'STUDENT' && t.reporterId === me.id
+                && t.status !== 'CLOSED' && t.status !== 'CANCELLED');
+
+        if (!allowed.length && !hasUrge) { card.hidden = true; return; }
         card.hidden = false;
 
         if (allowed.indexOf('ASSIGN') >= 0 || allowed.indexOf('REASSIGN') >= 0) {
@@ -343,6 +349,26 @@
             actionButton(b6, '确认撤单', function () {
                 doAction({ action: 'CANCEL', note: cancelNote.value });
             });
+        }
+
+        if (hasUrge) {
+            var b7 = actionBox('催办');
+            var urgeNote = actionTextarea(b7, '催办说明（可选，24 小时内只能催一次）', false);
+            actionButton(b7, '催办', function () {
+                doUrge(urgeNote.value);
+            });
+        }
+    }
+
+    async function doUrge(note) {
+        byId('actionError').hidden = true;
+        try {
+            var updated = await api.postForm('tickets/' + encodeURIComponent(ticketId) + '/urge',
+                    { note: note || '' });
+            renderDetails(updated);
+            window.scrollTo(0, 0);
+        } catch (err) {
+            actionError(err.message || '催办失败');
         }
     }
 

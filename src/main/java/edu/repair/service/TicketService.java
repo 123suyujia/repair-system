@@ -40,7 +40,7 @@ public final class TicketService {
 
     public static TicketView create(SessionUser user, String title, String description,
                                     String categoryIdParam, String location, String buildingParam,
-                                    String assetIdParam, String priorityParam) {
+                                    String assetIdParam, String preferredAtParam, String priorityParam) {
         String t = title == null ? "" : title.trim();
         String d = description == null ? "" : description.trim();
         String loc = location == null ? "" : location.trim();
@@ -74,6 +74,25 @@ public final class TicketService {
             }
         }
 
+        LocalDateTime preferredAt = null;
+        if (preferredAtParam != null && !preferredAtParam.isBlank()) {
+            String pv = preferredAtParam.trim().replace('T', ' ');
+            if (pv.length() == 16) pv += ":00";
+            try {
+                preferredAt = LocalDateTime.parse(pv,
+                        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            } catch (java.time.format.DateTimeParseException e) {
+                throw ApiException.badRequest("期望上门时间格式不对");
+            }
+            LocalDateTime now = LocalDateTime.now();
+            if (!preferredAt.isAfter(now)) {
+                throw ApiException.badRequest("期望上门时间必须晚于现在");
+            }
+            if (preferredAt.isAfter(now.plusDays(60))) {
+                throw ApiException.badRequest("期望上门时间最远可选 60 天内");
+            }
+        }
+
         Long assetId = null;
         if (assetIdParam != null && !assetIdParam.isBlank()) {
             try {
@@ -87,13 +106,14 @@ public final class TicketService {
         final int catId = categoryId;
         final TicketPriority pri = priority;
         final Long aid = assetId;
+        final LocalDateTime pref = preferredAt;
 
-        return createOnce(user, t, d, catId, loc, bld, aid, pri);
+        return createOnce(user, t, d, catId, loc, bld, aid, pref, pri);
     }
 
     private static TicketView createOnce(SessionUser user, String t, String d, int catId,
                                          String loc, String building, Long assetId,
-                                         TicketPriority pri) {
+                                         LocalDateTime preferredAt, TicketPriority pri) {
         return Db.inTransaction(c -> {
             int useCatId = catId;
             String useLoc = loc;
@@ -123,7 +143,7 @@ public final class TicketService {
             // 以前用 SELECT MAX(当天单号)+1，多个学生同时提交会撞唯一键 → 500。
             String tempNo = "TMP-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 16);
             long id = TicketDao.insert(c, tempNo, t, d, useCatId, useLoc, useBuilding, assetId, user.id(),
-                    pri.name(), TicketStatus.PENDING.name(), 0, dueAt);
+                    pri.name(), TicketStatus.PENDING.name(), 0, dueAt, preferredAt);
             String ticketNo = TicketNo.format(now.toLocalDate(), (int) id);
             TicketDao.updateTicketNo(c, id, ticketNo);
 
@@ -379,6 +399,41 @@ public final class TicketService {
                 case SUBMIT -> { }
             }
 
+            TicketView updated = TicketDao.findById(c, ticketId);
+            return buildDetail(c, actor, updated);
+        });
+    }
+
+    // ---------- 催办（v1.2.1） ----------
+
+    /**
+     * 报修人催办：工单未结束才可；同一单 24h 内只能催一次。
+     * 写一条 ticket_event（action=URGE，from=to=当前状态，不改状态/version）+ 通知管理员。
+     */
+    public static TicketDetailView urge(SessionUser actor, long ticketId, String noteParam) {
+        String note = normalizeText(noteParam);
+        if (note != null && note.length() > 500) throw ApiException.badRequest("催办说明最多 500 字");
+
+        return Db.inTransaction(c -> {
+            TicketView t = TicketDao.findById(c, ticketId);
+            if (t == null) throw ApiException.notFound("工单不存在");
+            if (actor.role() != Role.STUDENT || t.reporterId() != actor.id()) {
+                throw ApiException.forbidden("只有报修人可以催办");
+            }
+            if (!TicketStatus.valueOf(t.status()).isOpen()) {
+                throw new ApiException(409, "INVALID_STATE", "工单已结束，不能催办");
+            }
+            LocalDateTime last = TicketEventDao.findLastUrgeAt(c, ticketId);
+            if (last != null && last.isAfter(LocalDateTime.now().minusHours(24))) {
+                throw new ApiException(429, "TOO_MANY_REQUESTS", "24 小时内已催办过一次，请稍后再试");
+            }
+
+            TicketEventDao.insert(c, ticketId, actor.id(), "URGE", t.status(), t.status(), note);
+            for (User admin : UserDao.findByRole(c, Role.ADMIN)) {
+                NotificationDao.insert(c, admin.id(), ticketId, "URGED",
+                        "催办：" + t.ticketNo() + " " + t.title()
+                                + (note == null ? "" : "（" + note + "）"));
+            }
             TicketView updated = TicketDao.findById(c, ticketId);
             return buildDetail(c, actor, updated);
         });

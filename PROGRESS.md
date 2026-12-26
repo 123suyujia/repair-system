@@ -136,3 +136,12 @@
 - [x] assets.html / asset.html（二维码 vendor qrcodejs）+ new-ticket 设备下拉 + 登录 ?asset 预填
 - [x] smoke_asset.py 29 项；全量 264 断言
 - [x] tag v1.2.0
+
+## 12/28 v1.2.1 · 预约上门时段 + 催办
+
+- [x] ticket.preferred_at + 迁移 db/migrations/v1.2.1.sql（seed 1、2 号单有预约示例）
+- [x] preferredAt 输入（datetime-local，可选，> now 且 ≤60 天）、详情/列表显示
+- [x] POST /api/tickets/{id}/urge（报修人、未结束、24h 一次）+ URGE 事件 + 通知管理员
+- [x] ticket.js 催办按钮 + 时间线，修 URGE 的 from→to 箭头显示
+- [x] smoke_appointment.py 21 项；全量 285 断言
+- [x] tag v1.2.1

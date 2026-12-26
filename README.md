@@ -6,8 +6,8 @@
 ![Servlet](https://img.shields.io/badge/Servlet-6.0-blue)
 ![MySQL](https://img.shields.io/badge/MySQL-9.6-4479A1)
 ![Maven](https://img.shields.io/badge/Maven-3.9-C71A36)
-![Tests](https://img.shields.io/badge/tests-264%20passing-brightgreen)
-![Version](https://img.shields.io/badge/version-v1.2.0-blue)
+![Tests](https://img.shields.io/badge/tests-285%20passing-brightgreen)
+![Version](https://img.shields.io/badge/version-v1.2.1-blue)
 
 ![登录页](docs/screenshots/01-login.png)
 
@@ -37,10 +37,11 @@
 - **照片**：BEFORE 报修照片（报修人）/ AFTER 完工照片（被派维修工），≤5MB、同类≤5 张、带权限下载。
 - **通知中心**：未读 / 已读 / 全部已读，顶部 🔔 未读数（登录后所有页面都有）。
 - **不引框架/CDN**：Jakarta Servlet 6 + 手写 JDBC DAO + 原生 HTML/CSS/JS；PBKDF2 密码。
-- **可测**：14 个 JUnit + 250 个接口断言（264 全绿），并有 OpenAPI 3.0.3 规格和测试报告。
+- **可测**：14 个 JUnit + 271 个接口断言（285 全绿），并有 OpenAPI 3.0.3 规格和测试报告。
 - **多学生规模**：Tomcat JDBC 连接池（maxActive 20）+ 3 个复合索引；30 个不同学生同时提交 30/30 成功、单号唯一。
 - **宿管楼栋隔离**：DORM_MANAGER 只读、只看 `ticket.building = 自己的 building`；管理员仍全量；`/api/buildings` 楼栋下拉。
 - **资产台账 + 二维码**：`asset` 表（AS-0001…）+ `ticket.asset_id` + `/api/assets`；`asset.html` 出二维码，扫码 → `index.html?asset=AS-0001` → 登录 → 新建报修自动带出设备/楼栋/分类/地点。
+- **预约 + 催办**：新建报修可选期望上门时间；报修人对未结束工单可催办（24h 一次）→ 时间线 + 通知管理员。
 - **管理员操作日志**：`/api/audit-logs` + `audit.html`（keyword/分页）读 `repair-operations.log`。
 - **可运营**：操作日志 Filter（R-23）写 `$CATALINA_BASE/logs/repair-operations.log`；管理员 CSV 导出（跟随筛选）。
 
@@ -159,8 +160,8 @@ mysql -uroot -p repair_system < db/seed.sql     # 冒烟会写测试数据，跑
 
 - **JUnit 14**：`TicketStateMachineTest`（48 种 from×action 全枚举）· `JsonTest` · `PasswordTest`
 - **接口冒烟 176**：认证 22 / 报修单 26 / 状态机 46（含并发接单 1 成功 1 409）/ 看板 40 / 照片 17 / 安全 25
-- **合计 264 个断言全绿**；浏览器 E2E：管理员派单 → 维修工接单/完工 → 学生 5 星确认 → 通知已读
-- 详见 [docs/test-report.md](docs/test-report.md)；接口规格见 [docs/openapi.yaml](docs/openapi.yaml)（20 paths / 20 schemas）
+- **合计 285 个断言全绿**；浏览器 E2E：管理员派单 → 维修工接单/完工 → 学生 5 星确认 → 通知已读
+- 详见 [docs/test-report.md](docs/test-report.md)；接口规格见 [docs/openapi.yaml](docs/openapi.yaml)（21 paths / 20 schemas）
 
 ## 目录
 
@@ -210,6 +211,7 @@ repair-system/
 | v1.1.0 | 宿管 + 楼栋数据范围（只读）、`/api/buildings`、管理员 `/api/audit-logs` + audit.html |
 | v1.1.1 | 登录页列出 7 个演示账号，点一下自动填入 |
 | v1.2.0 | 资产台账（7 张表）+ 二维码扫码报修 + 资产历史工单 + 宿管按楼栋看资产 |
+| v1.2.1 | 预约上门时段（preferred_at）+ 催办（24h 一次，URGE 时间线 + 通知管理员） |
 
 ## 已知边界
 

@@ -90,6 +90,7 @@
         tdStatus.appendChild(el('span', 'badge-status status-' + t.status, statusText(t.status)));
         if (t.overdue) tdStatus.appendChild(el('span', 'badge-status badge-overdue', '已超时'));
         tr.appendChild(tdStatus);
+        tr.appendChild(el('td', null, t.preferredAt || '—'));
 
         if (arguments.length > 1) tr.appendChild(el('td', null, extraPerson || '—'));
         tr.appendChild(el('td', null, t.createdAt || '—'));

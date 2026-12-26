@@ -102,3 +102,10 @@
 - 一个资产可有多个工单（历史）；`ticket.asset_id` 可空（不选设备也能报修）
 - 选资产时，`TicketService.create` 用资产上的 分类/楼栋/地点 覆盖表单值
 - 迁移：`db/migrations/v1.2.0.sql`；seed 有 10 个演示资产 AS-0001…AS-0010 对应 10 张单
+
+## v1.2.1 预约 / 催办
+
+- `ticket.preferred_at DATETIME NULL` —— 期望上门时间（新建报修可选，datetime-local；必须晚于现在、≤60 天）
+- `ticket_event.action` 已有 varchar(20)，新增 `URGE` 事件（from_status = to_status = 当前状态；不改状态/version）
+- `notification.type` 新增 `URGED`（催办 → 通知 ADMIN）
+- 迁移：`db/migrations/v1.2.1.sql`

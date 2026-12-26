@@ -1,5 +1,21 @@
 # Changelog
 
+## [v1.2.1] - 2026-12-27（预约上门时段 + 催办）
+
+### Added
+- `ticket.preferred_at DATETIME NULL`（可选期望上门时间）+ 迁移 `db/migrations/v1.2.1.sql`
+- `TicketView.preferredAt`；新建报修 `preferredAt`（datetime-local，可选）；详情显示「期望上门」；三端列表加「期望上门」列
+- `POST /api/tickets/{id}/urge`（仅该单报修人、工单未结束、24h 一次）：
+  写 `ticket_event` 的 `URGE`（from=to=当前状态，不改状态/version）+ 通知管理员 `URGED`；
+  24h 内再催 → 429 `TOO_MANY_REQUESTS`；已结束 → 409 `INVALID_STATE`
+- 前端：学生（报修人 + 未结束）详情页出现「催办」框（可选说明）；时间线显示「张三 · 催办」
+- `scripts/smoke_appointment.py` 21 项
+
+### Changed
+- 测试：**285 断言**（14 JUnit + 271 接口冒烟，10 套：22/26/46/40/17/25/12/33/29/21）
+- 修复：URGE 时间线不再显示「待派单 → 待派单」箭头
+- README / api / openapi / database / test-report / demo-script / PROGRESS 更新
+
 ## [v1.2.0] - 2026-12-27（资产台账 + 二维码扫码报修）
 
 ### Added

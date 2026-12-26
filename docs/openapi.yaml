@@ -190,6 +190,7 @@ paths:
                 location: {type: string, maxLength: 120}
                 building: {type: string, description: 楼栋/区域（取值来自 /api/buildings，必填）}
                 assetId: {type: integer, description: 选设备报修：用资产的 分类/楼栋/地点 覆盖（可选）}
+                preferredAt: {type: string, description: '期望上门时间 YYYY-MM-DDTHH:mm（可选，必须晚于现在、≤60 天）'}
                 priority: {type: string, enum: [LOW, NORMAL, HIGH, URGENT], default: NORMAL}
       responses:
         '201':
@@ -554,6 +555,42 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
 
+
+  /api/tickets/{id}/urge:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    post:
+      tags: [状态流转]
+      summary: 报修人催办（24h 一次；写 URGE 事件 + 通知管理员）
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                note: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: 已催办，返回更新后的详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/TicketDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: 工单已结束 (INVALID_STATE)
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+        '429':
+          description: 24 小时内已催办过 (TOO_MANY_REQUESTS)
+          content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+
 components:
   securitySchemes:
     sessionCookie:
@@ -677,6 +714,7 @@ components:
         status: {type: string, enum: [PENDING, ASSIGNED, IN_PROGRESS, COMPLETED, CLOSED, CANCELLED]}
         version: {type: integer, description: 乐观锁版本，每次流转 +1}
         dueAt: {type: string, example: '2026-12-28 10:33:10'}
+        preferredAt: {type: string, nullable: true, example: '2026-12-28 09:30:00'}
         acceptedAt: {type: string, nullable: true}
         completedAt: {type: string, nullable: true}
         closedAt: {type: string, nullable: true}

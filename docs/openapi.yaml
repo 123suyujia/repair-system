@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 智慧校园公共设施报修与工单协同平台 API
-  version: 1.0.0
+  version: 1.2.2
   description: |
     期末大作业（命题 6）· 报修 → 派单 → 接单 → 完工 → 验收 → 评价 全流程 API。
     除健康检查与登录外，所有接口都需要登录 Cookie（JSESSIONID）。
@@ -591,6 +591,102 @@ paths:
           description: 24 小时内已催办过 (TOO_MANY_REQUESTS)
           content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
 
+
+  /api/maintenance-plans:
+    get:
+      tags: [看板]
+      summary: 保养计划列表（仅 ADMIN；filter=all|overdue|soon|due）
+      parameters:
+        - {name: filter, in: query, schema: {type: string, enum: [all, overdue, soon, due], default: all}}
+        - {name: page, in: query, schema: {type: integer, default: 1}}
+        - {name: size, in: query, schema: {type: integer, default: 20, maximum: 100}}
+      responses:
+        '200':
+          description: 保养计划分页（按 next_due_at 升序）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/MaintenancePlanPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      tags: [看板]
+      summary: 新增保养计划（仅 ADMIN）
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [assetId, title, cycleDays]
+              properties:
+                assetId: {type: integer}
+                title: {type: string, maxLength: 100}
+                cycleDays: {type: integer, minimum: 1, maximum: 3650}
+      responses:
+        '201':
+          description: 已创建（next_due_at = now + cycleDays）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/MaintenancePlanView'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /api/maintenance-plans/summary:
+    get:
+      tags: [看板]
+      summary: 保养提醒汇总（仅 ADMIN）→ {overdue, dueSoon, total}
+      responses:
+        '200':
+          description: 汇总
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          overdue: {type: integer}
+                          dueSoon: {type: integer}
+                          total: {type: integer}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /api/maintenance-plans/{id}/done:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+    post:
+      tags: [看板]
+      summary: 标记保养完成（仅 ADMIN）→ last_done=NOW；next_due=NOW+cycle_days
+      responses:
+        '200':
+          description: 已标记完成
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/MaintenancePlanView'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
 components:
   securitySchemes:
     sessionCookie:
@@ -802,7 +898,7 @@ components:
     StatsOverview:
       type: object
       required: [scope, total, byStatus, overdue, mttrHours, slaEvaluated, slaMet, slaMetRate,
-                 satisfactionAvg, satisfactionCount, byCategory, highFrequency]
+                 satisfactionAvg, satisfactionCount, byCategory, highFrequency, topLocations, monthlyTrend]
       properties:
         scope: {type: string, enum: [ADMIN, STUDENT, TECHNICIAN, DORM_MANAGER]}
         total: {type: integer}
@@ -840,6 +936,22 @@ components:
               categoryName: {type: string}
               count: {type: integer}
               latestTicketId: {type: integer, format: int64, nullable: true}
+        topLocations:
+          type: array
+          description: 当前范围 Top5 高发地点（按工单数降序）
+          items:
+            type: object
+            properties:
+              location: {type: string}
+              count: {type: integer}
+        monthlyTrend:
+          type: array
+          description: 近 6 个月逐月工单数（含 0 的月份；最后=当前月）
+          items:
+            type: object
+            properties:
+              month: {type: string, example: '2026-12'}
+              count: {type: integer}
 
     AuditLogPage:
       type: object
@@ -895,6 +1007,32 @@ components:
       required: [items, page, size, total, totalPages]
       properties:
         items: {type: array, items: {$ref: '#/components/schemas/AssetView'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+        totalPages: {type: integer}
+
+    MaintenancePlanView:
+      type: object
+      required: [id, assetId, assetCode, assetName, title, cycleDays, dueState]
+      properties:
+        id: {type: integer, format: int64}
+        assetId: {type: integer, format: int64}
+        assetCode: {type: string}
+        assetName: {type: string}
+        building: {type: string}
+        title: {type: string}
+        cycleDays: {type: integer}
+        lastDoneAt: {type: string, nullable: true}
+        nextDueAt: {type: string, nullable: true}
+        enabled: {type: boolean}
+        dueState: {type: string, enum: [OVERDUE, DUE_SOON, OK]}
+
+    MaintenancePlanPage:
+      type: object
+      required: [items, page, size, total, totalPages]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/MaintenancePlanView'}}
         page: {type: integer}
         size: {type: integer}
         total: {type: integer}

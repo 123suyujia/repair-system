@@ -145,3 +145,13 @@
 - [x] ticket.js 催办按钮 + 时间线，修 URGE 的 from→to 箭头显示
 - [x] smoke_appointment.py 21 项；全量 285 断言
 - [x] tag v1.2.1
+
+## 12/29 v1.2.2 · 预防性维护 + 报表增强
+
+- [x] maintenance_plan 表 + 迁移 db/migrations/v1.2.2.sql + seed 5 条（2 逾期 / 1 条 7 天内到期 / 2 正常）
+- [x] /api/maintenance-plans（list/filter）、/summary、POST 新增、POST /{id}/done
+- [x] maintenance.html：KPI、列表、筛选、新增计划、标记完成
+- [x] StatsOverview.topLocations（Top5）+ monthlyTrend（6 个月）
+- [x] admin 看板：Top5 地点 / 6 个月趋势 / 保养提醒卡；入口
+- [x] smoke_maintenance.py 27 项；全量 312 断言
+- [x] tag v1.2.2

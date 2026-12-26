@@ -18,6 +18,7 @@ TRUNCATE TABLE attachment;
 TRUNCATE TABLE notification;
 TRUNCATE TABLE ticket_event;
 TRUNCATE TABLE ticket;
+TRUNCATE TABLE maintenance_plan;
 TRUNCATE TABLE asset;
 TRUNCATE TABLE category;
 TRUNCATE TABLE app_user;
@@ -53,6 +54,15 @@ INSERT INTO asset (id, code, name, category_id, building, location, status, note
 (9,  'AS-0009', '东门北侧路灯',               5, '东门',     '东门北侧路灯',       'NORMAL', NULL),
 (10,'AS-0010', '二食堂门口排水口',             1, '二食堂',   '二食堂门口',         'NORMAL', NULL);
 
+
+
+-- 预防性维护计划（v1.2.2）：2 条已逾期 / 1 条 7 天内到期 / 2 条正常
+INSERT INTO maintenance_plan (id, asset_id, title, cycle_days, last_done_at, next_due_at, enabled) VALUES
+(1, 5, '空调滤网清洗',            90,  DATE_SUB(NOW(), INTERVAL 80 DAY),  DATE_ADD(NOW(), INTERVAL 5 DAY), 1),
+(2, 3, '洗衣机筒清洁',            30,  DATE_SUB(NOW(), INTERVAL 40 DAY),  DATE_SUB(NOW(), INTERVAL 10 DAY), 1),
+(3, 8, '机房设备巡检',            180, DATE_SUB(NOW(), INTERVAL 200 DAY), DATE_SUB(NOW(), INTERVAL 20 DAY), 1),
+(4, 9, '路灯巡检',                30,  DATE_SUB(NOW(), INTERVAL 10 DAY),  DATE_ADD(NOW(), INTERVAL 20 DAY), 1),
+(5, 4, '篮球架螺丝紧固检查',        180, DATE_SUB(NOW(), INTERVAL 100 DAY), DATE_ADD(NOW(), INTERVAL 80 DAY), 1);
 
 -- 10 张工单：PENDING x2 / ASSIGNED x2 / IN_PROGRESS x2 / COMPLETED x2 / CLOSED x1 / CANCELLED x1
 INSERT INTO ticket

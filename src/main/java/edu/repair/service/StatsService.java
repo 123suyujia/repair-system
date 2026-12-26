@@ -26,6 +26,8 @@ public final class StatsService {
             StatsDao.Aggregate a = StatsDao.aggregate(c, scope, user.id(), user.building());
             List<StatsOverview.CategoryCount> cats = StatsDao.byCategory(c, scope, user.id(), user.building());
             List<StatsOverview.Hotspot> hots = StatsDao.highFrequency(c, scope, user.id(), user.building());
+            List<StatsOverview.LocationCount> tops = StatsDao.topLocations(c, scope, user.id(), user.building());
+            List<StatsOverview.MonthCount> trend = StatsDao.monthlyTrend(c, scope, user.id(), user.building());
 
             Map<String, Long> byStatus = new LinkedHashMap<>();
             byStatus.put("PENDING", a.pending());
@@ -40,7 +42,7 @@ public final class StatsService {
 
             return new StatsOverview(user.role().name(), a.total(), byStatus, a.overdue(),
                     round2(a.mttrHours()), a.slaEvaluated(), a.slaMet(), slaRate,
-                    round2(a.satisfactionAvg()), a.satisfactionCount(), cats, hots);
+                    round2(a.satisfactionAvg()), a.satisfactionCount(), cats, hots, tops, trend);
         });
     }
 

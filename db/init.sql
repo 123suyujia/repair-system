@@ -14,6 +14,7 @@ DROP TABLE IF EXISTS attachment;
 DROP TABLE IF EXISTS notification;
 DROP TABLE IF EXISTS ticket_event;
 DROP TABLE IF EXISTS ticket;
+DROP TABLE IF EXISTS maintenance_plan;
 DROP TABLE IF EXISTS asset;
 DROP TABLE IF EXISTS category;
 DROP TABLE IF EXISTS app_user;
@@ -61,6 +62,23 @@ CREATE TABLE asset (
   KEY idx_asset_category (category_id),
   CONSTRAINT fk_asset_category FOREIGN KEY (category_id) REFERENCES category (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='设备/资产台账';
+
+-- 预防性维护计划（v1.2.2）：周期保养；next_due_at <= NOW() 即逾期，7 天内到期提醒
+CREATE TABLE maintenance_plan (
+  id           BIGINT       NOT NULL AUTO_INCREMENT,
+  asset_id     BIGINT       NOT NULL,
+  title        VARCHAR(100) NOT NULL,
+  cycle_days   INT          NOT NULL,
+  last_done_at DATETIME     NULL,
+  next_due_at  DATETIME     NULL,
+  enabled      TINYINT(1)   NOT NULL DEFAULT 1,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_mp_asset (asset_id),
+  KEY idx_mp_due (next_due_at),
+  CONSTRAINT fk_mp_asset FOREIGN KEY (asset_id) REFERENCES asset (id) ON DELETE CASCADE,
+  CONSTRAINT ck_mp_cycle CHECK (cycle_days BETWEEN 1 AND 3650)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='预防性维护计划';
 
 
 -- 报修工单

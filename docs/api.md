@@ -310,3 +310,23 @@ ACCEPTED / COMPLETED → 报修人；CLOSED / REJECTED → 维修工；CANCELLED
   - 写 `ticket_event`：`action=URGE`，`from_status=to_status=当前状态`，不改 status/version
   - 通知管理员：type=`URGED`，content 以「催办：」开头
   - 成功 200 返回 TicketDetailView（含最新 events）
+
+## v1.2.2 预防性维护 / 报表增强
+
+### 保养计划（全接口仅 ADMIN）
+
+- `GET /api/maintenance-plans?filter=all|overdue|soon|due&page=1&size=20`
+  → `{items:[MaintenancePlanView], page,size,total,totalPages}`
+  - MaintenancePlanView: `id, assetId, assetCode, assetName, building, title, cycleDays, lastDoneAt, nextDueAt, enabled, dueState`
+  - dueState: `OVERDUE`（next_due_at < NOW()）/ `DUE_SOON`（<= NOW()+7 天）/ `OK`
+  - filter=due = overdue + soon
+- `GET /api/maintenance-plans/summary` → `{overdue, dueSoon, total}`
+- `POST /api/maintenance-plans` form `assetId, title, cycleDays`（1–3650）→ 201
+- `POST /api/maintenance-plans/{id}/done` → `last_done_at=NOW()`、`next_due_at=NOW()+cycle_days`
+  - 不存在 → 404；学生 / 宿管 → 403
+- 学生/宿管/未登录调用 → 403 / 403 / 401
+
+### 看板新增字段（`GET /api/stats/overview`）
+
+- `topLocations`: `[{location, count}]` — 当前角色范围内 Top5 高发地点（按工单数降序，含取消）
+- `monthlyTrend`: `[{month:"2026-12", count}]` — 近 6 个月逐月（按 created_at；没单的月补 0），最后一个月=当前月

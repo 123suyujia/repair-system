@@ -1,5 +1,23 @@
 # Changelog
 
+## [v1.2.2] - 2026-12-27（预防性维护 + 报表增强）
+
+### Added
+- 新表 `maintenance_plan`：asset_id / title / cycle_days / last_done_at / next_due_at / enabled
+  + 迁移 `db/migrations/v1.2.2.sql`；seed 5 条（2 逾期、1 条 7 天内到期、2 正常）
+- `GET /api/maintenance-plans?filter=all|overdue|soon|due&page=&size=`（ADMIN：列表带 dueState）
+- `GET /api/maintenance-plans/summary` → `{overdue, dueSoon, total}`
+- `POST /api/maintenance-plans`（assetId,title,cycleDays 1–3650）→ 201；
+  `POST /api/maintenance-plans/{id}/done` → last_done=NOW、next_due=NOW+cycle_days
+- 页面 `maintenance.html`：逾期/7天到期/总数 KPI、filter、新增计划、标记完成
+- `StatsOverview` 新增 `topLocations`（Top5 高发地点）与 `monthlyTrend`（近 6 个月，空月补 0），都按角色范围
+- admin 看板：Top5 地点、近 6 个月趋势、保养提醒卡（逾期/即将到期）+ 「保养计划 →」入口
+- `scripts/smoke_maintenance.py` 27 项
+
+### Changed
+- 测试：**312 断言**（14 JUnit + 298 接口冒烟，11 套：22/26/46/40/17/25/12/33/29/21/27）
+- 文档：api / openapi（24 paths / 22 schemas）/ database（8 张表）/ test-report / README / demo / PROGRESS
+
 ## [v1.2.1] - 2026-12-27（预约上门时段 + 催办）
 
 ### Added

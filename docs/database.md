@@ -5,7 +5,7 @@
 **连接配置**：环境变量 `REPAIR_DB_URL` / `REPAIR_DB_USER` / `REPAIR_DB_PASSWORD`
 （`jdbc:mysql://localhost:3306/repair_system?...`）
 
-## 表一览（7 张）
+## 表一览（8 张）
 
 | 表 | 做什么 | 关键点 |
 |---|---|---|
@@ -16,6 +16,7 @@
 | `notification` | 站内通知 | `is_read` 未读标记 |
 | `attachment` | 报修/完工照片（D6） | `kind`: BEFORE / AFTER；`stored_name` 随机文件名 |
 | `asset` | 设备 / 资产台账（v1.2.0） | `code` 唯一（AS-0001…）；`building`；`status` NORMAL/REPAIRING/RETIRED；`ticket.asset_id` 可空外键 |
+| `maintenance_plan` | 预防性维护计划（v1.2.2） | `asset_id` FK；`cycle_days`；`last_done_at`；`next_due_at`；`enabled` |
 
 ## ticket 状态字段
 
@@ -109,3 +110,12 @@
 - `ticket_event.action` 已有 varchar(20)，新增 `URGE` 事件（from_status = to_status = 当前状态；不改状态/version）
 - `notification.type` 新增 `URGED`（催办 → 通知 ADMIN）
 - 迁移：`db/migrations/v1.2.1.sql`
+
+## v1.2.2 预防性维护
+
+- `maintenance_plan`：id · asset_id(FK ON DELETE CASCADE) · title · cycle_days(1–3650) ·
+  last_done_at NULL · next_due_at NULL · enabled · created_at
+- `dueState`（SQL 计算）：`next_due_at < NOW()` → OVERDUE；`<= NOW()+7 天` → DUE_SOON；否则 OK
+- 标记完成：`last_done_at=NOW()`，`next_due_at = DATE_ADD(NOW(), INTERVAL cycle_days DAY)`
+- 索引：idx_mp_asset、idx_mp_due；迁移 `db/migrations/v1.2.2.sql`
+- 看板新字段：`topLocations`（当前 scope 内 Top5 地点，按工单数）、`monthlyTrend`（近 6 个月逐月，含 0 月）

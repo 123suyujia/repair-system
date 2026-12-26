@@ -185,3 +185,8 @@ textarea:focus, select.input:focus { outline: none; border-color: var(--brand); 
 #qrcode { margin-top: 10px; }
 #qrcode img, #qrcode canvas { max-width: 170px; }
 #assetHint { margin: 0 0 4px; color: var(--brand); font-weight: 600; }
+
+/* v1.2.2 保养计划状态 */
+.due-OVERDUE { background: #fee2e2; color: #b91c1c; }
+.due-DUE_SOON { background: #fef3c7; color: #92400e; }
+.due-OK { background: #dcfce7; color: #166534; }

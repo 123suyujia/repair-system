@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>保养计划 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">报</div>
+        <div><h1>智慧校园公共设施报修平台</h1></div>
+    </div>
+    <div class="userbox">
+        <span id="who">…</span>
+        <span id="roleBadge" class="badge">…</span>
+        <button id="logoutButton" class="btn btn-ghost" type="button">退出登录</button>
+    </div>
+</header>
+<main class="page">
+    <a class="link-back" href="admin.html">← 返回管理看板</a>
+    <div class="page-head">
+        <div>
+            <h1>预防性维护</h1>
+            <p class="muted">保养计划 · 到期提醒 · 标记完成</p>
+        </div>
+        <button id="addPlanButton" class="btn btn-primary btn-sm" type="button">＋ 新增保养计划</button>
+    </div>
+
+    <section class="kpi-grid">
+        <div class="kpi" id="mpOverdueCard"><span class="kpi-label">已逾期保养</span><div class="kpi-value" id="mpOverdue">—</div></div>
+        <div class="kpi"><span class="kpi-label">7 天内到期</span><div class="kpi-value" id="mpSoon">—</div></div>
+        <div class="kpi"><span class="kpi-label">全部计划</span><div class="kpi-value" id="mpTotal">—</div></div>
+    </section>
+
+    <section class="card">
+        <div class="toolbar">
+            <select id="filterSelect" aria-label="筛选">
+                <option value="all">全部</option>
+                <option value="due">即将到期 / 已逾期</option>
+                <option value="overdue">已逾期</option>
+                <option value="soon">7 天内到期</option>
+            </select>
+            <button id="searchButton" class="btn btn-outline btn-sm" type="button">筛选</button>
+        </div>
+
+        <p id="listMessage" class="muted">加载中…</p>
+        <div id="listEmpty" class="empty" hidden>暂无保养计划</div>
+        <table id="planTable" class="ticket-table" hidden>
+            <thead>
+            <tr><th>资产</th><th>保养项</th><th>周期</th><th>上次完成</th><th>下次到期</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="planBody"></tbody>
+        </table>
+        <div class="pager">
+            <span id="pageInfo"></span>
+            <button id="prevButton" class="btn btn-outline btn-sm" type="button">上一页</button>
+            <button id="nextButton" class="btn btn-outline btn-sm" type="button">下一页</button>
+        </div>
+    </section>
+
+    <section class="card" id="formCard" hidden>
+        <h2>新增保养计划</h2>
+        <form id="planForm" class="form-grid" novalidate>
+            <div class="field">
+                <label for="fAssetId">资产 *</label>
+                <select id="fAssetId" class="input"></select>
+            </div>
+            <div class="field">
+                <label for="fTitle">保养项 *</label>
+                <input id="fTitle" maxlength="100" placeholder="例如：空调滤网清洗" required>
+            </div>
+            <div class="field">
+                <label for="fCycle">周期（天）*</label>
+                <input id="fCycle" type="number" min="1" max="3650" value="90" required>
+            </div>
+            <p id="formError" class="error" hidden role="alert"></p>
+            <div>
+                <button id="saveButton" type="submit" class="btn btn-primary btn-sm">保存</button>
+                <button id="cancelButton" type="button" class="btn btn-outline btn-sm">取消</button>
+            </div>
+        </form>
+    </section>
+</main>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/maintenance.js"></script>
+</body>
+</html>

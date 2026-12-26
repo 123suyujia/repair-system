@@ -22,7 +22,8 @@
 | 宿管楼栋 + 审计查询（v1.1.0） | `python3 scripts/smoke_dorm_audit.py` | 33 | ✅ 33/33 |
 | 资产台账 + 二维码（v1.2.0） | `python3 scripts/smoke_asset.py` | 29 | ✅ 29/29 |
 | 预约上门 + 催办（v1.2.1） | `python3 scripts/smoke_appointment.py` | 21 | ✅ 21/21 |
-| **合计** | | **285 个断言** | ✅ 全绿 |
+| 预防性维护 + 报表（v1.2.2） | `python3 scripts/smoke_maintenance.py` | 27 | ✅ 27/27 |
+| **合计** | | **312 个断言** | ✅ 全绿 |
 
 另外做了浏览器端到端（无头 Chrome）：学生注册报修→管理员派单→维修工接单/完工→学生 5 星确认→通知已读；
 5 步进度条 / 照片上传缩略图 / 手机 390×844 响应式 / XSS 文本化（`window.__xss === undefined`）均通过。
@@ -183,7 +184,7 @@ mysql -uroot -p repair_system < db/seed.sql
 | 连接池 | Tomcat JDBC：initial 2 / maxIdle 10 / maxActive 20 / maxWait 3000ms / `SELECT 1` 校验 |
 
 > `scripts/smoke_scale.py` 需要 `mysql` 命令行 + REPAIR_DB_* 环境变量；它会临时插入 30 个学生账号，
-> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表的 285 个断言，是单独的补测。
+> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表的 312 个断言，是单独的补测。
 
 ## 7. v1.0.2 补齐：操作日志 + CSV 导出（12 个断言）
 
@@ -207,7 +208,7 @@ mysql -uroot -p repair_system < db/seed.sql
 - `GET /api/buildings` 200（含 3号宿舍楼），未登录 401
 - 新建报修：不带 building → 400；building 非法 → 400；带 3号宿舍楼 → 201 且宿管范围 +1（其他宿管不受影响）
 - `/api/audit-logs`：ADMIN 200 + 字段齐全 + keyword 过滤（无匹配 0）；学生/宿管 403、未登录 401、page=0 → 400
-- 全量复跑：**285 断言全绿**（14 JUnit + 271 接口：22/26/46/40/17/25/12/33）
+- 全量复跑：**312 断言全绿**（14 JUnit + 298 接口：22/26/46/40/17/25/12/33）
 
 ## 9. v1.2.0 资产台账 + 二维码（29 个断言）
 
@@ -228,3 +229,15 @@ mysql -uroot -p repair_system < db/seed.sql
 - 报修人催办 → 200 + 事件 `URGE`（from=to=PENDING）+ note；状态/version 不变；管理员未读 +1；通知类型 `URGED`
 - 24h 内第二次 → 429 TOO_MANY_REQUESTS；已关闭/已取消 → 409 INVALID_STATE
 - 浏览器 E2E：new-ticket 带 datetime-local → 详情显示「期望上门」→ 催办按钮 → 时间线「张三 · 催办」→ 第二次报 24h 提示
+
+## 11. v1.2.2 预防性维护 + 报表增强（27 个断言）
+
+- `/api/maintenance-plans` 列表/字段；`filter=overdue` 全 OVERDUE、`filter=soon` 全 DUE_SOON；
+  `summary` 的 overdue/dueSoon/total 与 filter/list 一致；学生/宿管 403；未登录 401；非法 filter 400
+- admin 新增计划 → 201（cycle→nextDue、dueState=OK）；cycle 0/4000、空标题、不存在资产 → 400；
+  学生新增 403；标记完成 → lastDoneAt、dueState=OK；不存在 404；学生 403；
+  把逾期计划标记完成 → overdue -1
+- `/api/stats/overview` 新字段：`topLocations`（≤5，按 count 降序）、`monthlyTrend`（6 个月，最后=当前月）；
+  学生也有 6 个月 trend（按自己范围）
+- 浏览器 E2E：admin 看板 Top5 地点 5 行、趋势 6 行、保养摘要「逾期 2 / 7天 1 / 共 5」；
+  maintenance.html KPI 2/1/5、5 行 → 筛 overdue 2 行 → 标记完成 → 逾期 1、列表 1 行；新增表单（10 资产）

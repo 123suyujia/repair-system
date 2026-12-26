@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** 看板统计 SQL：聚合、分类分布、高频故障（同地点+同分类 7 天内 >=3 单）。 */
 public final class StatsDao {
@@ -104,6 +105,45 @@ public final class StatsDao {
                             rs.getString("category_name"), rs.getLong("cnt"), latest));
                 }
             }
+        }
+        return out;
+    }
+
+    /** Top5 高发地点（当前 scope 内，按工单数降序；含取消）。 */
+    public static List<StatsOverview.LocationCount> topLocations(Connection c, TicketDao.Scope scope,
+                                                                  long userId, String building) throws SQLException {
+        String where = scopeCondition(scope);
+        String sql = "SELECT t.location, COUNT(*) AS cnt FROM ticket t WHERE 1=1" + where
+                + " GROUP BY t.location ORDER BY cnt DESC, t.location ASC LIMIT 5";
+        List<StatsOverview.LocationCount> out = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            bindScope(ps, scope, userId, building);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) out.add(new StatsOverview.LocationCount(rs.getString("location"), rs.getLong("cnt")));
+            }
+        }
+        return out;
+    }
+
+    /** 近 6 个月逐月工单数（含 0 的月份；按 created_at，scope 内）。 */
+    public static List<StatsOverview.MonthCount> monthlyTrend(Connection c, TicketDao.Scope scope,
+                                                               long userId, String building) throws SQLException {
+        String where = scopeCondition(scope);
+        String sql = "SELECT DATE_FORMAT(t.created_at, '%Y-%m') AS ym, COUNT(*) AS cnt "
+                + "FROM ticket t WHERE t.created_at >= DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 5 MONTH), '%Y-%m-01')"
+                + where + " GROUP BY DATE_FORMAT(t.created_at, '%Y-%m')";
+        Map<String, Long> counts = new java.util.HashMap<>();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            bindScope(ps, scope, userId, building);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) counts.put(rs.getString("ym"), rs.getLong("cnt"));
+            }
+        }
+        List<StatsOverview.MonthCount> out = new ArrayList<>();
+        java.time.YearMonth now = java.time.YearMonth.now();
+        for (int i = 5; i >= 0; i--) {
+            String k = now.minusMonths(i).toString();
+            out.add(new StatsOverview.MonthCount(k, counts.getOrDefault(k, 0L)));
         }
         return out;
     }

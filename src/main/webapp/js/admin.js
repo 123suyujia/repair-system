@@ -21,6 +21,55 @@
         byId('kpiSatSub').textContent = ov.satisfactionCount + ' 条评价';
         renderCategories(ov.byCategory || []);
         renderHotspots(ov.highFrequency || []);
+        renderTopLocations(ov.topLocations || []);
+        renderMonthlyTrend(ov.monthlyTrend || []);
+    }
+
+    function renderTopLocations(list) {
+        var box = byId('topLocations');
+        box.textContent = '';
+        if (!list.length) { box.textContent = '暂无数据'; return; }
+        var max = 0;
+        list.forEach(function (x) { if (x.count > max) max = x.count; });
+        list.forEach(function (x) {
+            var row = el('div', 'bar-row');
+            row.appendChild(el('span', 'bar-name', x.location || '—'));
+            var track = el('div', 'bar-track');
+            var fill = el('div', 'bar-fill');
+            fill.style.width = (max ? Math.round(x.count * 100 / max) : 0) + '%';
+            track.appendChild(fill);
+            row.appendChild(track);
+            row.appendChild(el('span', 'bar-count', String(x.count)));
+            box.appendChild(row);
+        });
+    }
+
+    function renderMonthlyTrend(list) {
+        var box = byId('monthlyTrend');
+        box.textContent = '';
+        if (!list.length) { box.textContent = '暂无数据'; return; }
+        var max = 0;
+        list.forEach(function (x) { if (x.count > max) max = x.count; });
+        list.forEach(function (x) {
+            var row = el('div', 'bar-row');
+            row.appendChild(el('span', 'bar-name', x.month));
+            var track = el('div', 'bar-track');
+            var fill = el('div', 'bar-fill');
+            fill.style.width = (max ? Math.round(x.count * 100 / max) : 0) + '%';
+            track.appendChild(fill);
+            row.appendChild(track);
+            row.appendChild(el('span', 'bar-count', String(x.count)));
+            box.appendChild(row);
+        });
+    }
+
+    async function loadMaintSummary() {
+        try {
+            var s = await api.get('maintenance-plans/summary');
+            byId('maintSummary').textContent = '已逾期 ' + s.overdue + ' 项 · 7 天内到期 ' + s.dueSoon + ' 项 · 共 ' + s.total + ' 项';
+        } catch (err) {
+            byId('maintSummary').textContent = err.message || '加载失败';
+        }
     }
 
     function renderCategories(cats) {
@@ -113,6 +162,7 @@
             byId('listTitle').textContent = '本楼栋工单';
             byId('exportLink').hidden = true;   // CSV 导出仅 ADMIN
             byId('auditLink').hidden = true;    // 操作日志仅 ADMIN
+            byId('maintenanceCard').hidden = true;  // 保养计划仅 ADMIN
         }
 
         byId('searchButton').addEventListener('click', function () { page = 1; loadList(); });
@@ -134,6 +184,8 @@
         byId('prevButton').addEventListener('click', function () { if (page > 1) { page--; loadList(); } });
         byId('nextButton').addEventListener('click', function () { if (page < totalPages) { page++; loadList(); } });
 
-        await Promise.all([loadStats(), loadList()]);
+        var jobs = [loadStats(), loadList()];
+        if (me.role === 'ADMIN') jobs.push(loadMaintSummary());
+        await Promise.all(jobs);
     })();
 })();

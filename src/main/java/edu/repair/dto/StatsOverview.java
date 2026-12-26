@@ -20,10 +20,14 @@ public record StatsOverview(
         Double satisfactionAvg,
         long satisfactionCount,
         List<CategoryCount> byCategory,
-        List<Hotspot> highFrequency
+        List<Hotspot> highFrequency,
+        List<LocationCount> topLocations,
+        List<MonthCount> monthlyTrend
 ) {
     public record CategoryCount(int categoryId, String name, long count) {}
     public record Hotspot(String location, int categoryId, String categoryName, long count, Long latestTicketId) {}
+    public record LocationCount(String location, long count) {}
+    public record MonthCount(String month, long count) {}
 
     public String toJson() {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -59,6 +63,24 @@ public record StatsOverview(
             hots.add(hm);
         }
         m.put("highFrequency", hots);
+
+        List<Map<String, Object>> tops = new ArrayList<>();
+        for (LocationCount x : topLocations) {
+            Map<String, Object> xm = new LinkedHashMap<>();
+            xm.put("location", x.location());
+            xm.put("count", x.count());
+            tops.add(xm);
+        }
+        m.put("topLocations", tops);
+
+        List<Map<String, Object>> months = new ArrayList<>();
+        for (MonthCount x : monthlyTrend) {
+            Map<String, Object> xm = new LinkedHashMap<>();
+            xm.put("month", x.month());
+            xm.put("count", x.count());
+            months.add(xm);
+        }
+        m.put("monthlyTrend", months);
         return Json.value(m);
     }
 }

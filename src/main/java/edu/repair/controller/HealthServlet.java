@@ -13,7 +13,7 @@ import java.time.OffsetDateTime;
 /** 健康检查：GET /repair-system/api/health。 */
 @WebServlet("/api/health")
 public class HealthServlet extends HttpServlet {
-    private static final String VERSION = "1.0.0";
+    private static final String VERSION = "1.0.1";
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {

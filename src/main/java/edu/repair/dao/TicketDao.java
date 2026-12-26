@@ -218,15 +218,9 @@ public final class TicketDao {
         return execUpdate(c, sql, id, expectedStatus.name(), expectedVersion);
     }
 
-    /** 取当天最后一个单号（用于生成下一个序号）。 */
-    public static String findMaxTicketNoForDateLike(Connection c, String prefixLike) throws SQLException {
-        String sql = "SELECT MAX(ticket_no) FROM ticket WHERE ticket_no LIKE ?";
-        try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, prefixLike);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getString(1) : null;
-            }
-        }
+    /** 工单创建后（拿到自增 id）写入正式单号 R<日期>-<id 补零>。id 唯一 → 并发安全。 */
+    public static int updateTicketNo(Connection c, long id, String ticketNo) throws SQLException {
+        return execUpdate(c, "UPDATE ticket SET ticket_no = ? WHERE id = ?", ticketNo, id);
     }
 
     private static TicketView mapView(ResultSet rs) throws SQLException {

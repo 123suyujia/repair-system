@@ -122,7 +122,7 @@ form-urlencoded：`title`（≤100）、`description`（≤2000）、`categoryId
 `priority`（可省略，默认 NORMAL）。
 
 成功：**201 Created**，`Location: /repair-system/api/tickets/{id}`，data=新工单：
-`status=PENDING, version=0, ticketNo=R<日期>-<4位序号>`，`dueAt` 按优先级算；
+`status=PENDING, version=0, ticketNo=R<日期>-<工单 id 补零>`（`R20261226-0011`；用 id 生成，并发安全），`dueAt` 按优先级算；
 同时写一条 `ticket_event`（action=SUBMIT）。
 
 错误：缺字段/分类不存在 → 400；非学生 → 403；未登录 → 401。

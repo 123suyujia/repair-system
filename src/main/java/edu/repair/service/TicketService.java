@@ -70,6 +70,11 @@ public final class TicketService {
         final int catId = categoryId;
         final TicketPriority pri = priority;
 
+        return createOnce(user, t, d, catId, loc, pri);
+    }
+
+    private static TicketView createOnce(SessionUser user, String t, String d, int catId,
+                                         String loc, TicketPriority pri) {
         return Db.inTransaction(c -> {
             Category category = CategoryDao.findById(c, catId);
             if (category == null || !category.active()) {
@@ -77,21 +82,16 @@ public final class TicketService {
             }
 
             LocalDateTime now = LocalDateTime.now();
-            String prefix = TicketNo.todayPrefix();
-            String maxNo = TicketDao.findMaxTicketNoForDateLike(c, prefix + "%");
-            int seq = 1;
-            if (maxNo != null && maxNo.length() > prefix.length()) {
-                try {
-                    seq = Integer.parseInt(maxNo.substring(prefix.length())) + 1;
-                } catch (NumberFormatException ignore) {
-                    seq = 1;
-                }
-            }
-            String ticketNo = prefix + String.format("%04d", seq);
             LocalDateTime dueAt = now.plusHours(pri.slaHours());
 
-            long id = TicketDao.insert(c, ticketNo, t, d, catId, loc, user.id(),
+            // 并发安全：先用唯一临时串插入拿自增 id，再用 id 生成正式单号（R<日期>-<id 补零>）。
+            // 以前用 SELECT MAX(当天单号)+1，多个学生同时提交会撞唯一键 → 500。
+            String tempNo = "TMP-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+            long id = TicketDao.insert(c, tempNo, t, d, catId, loc, user.id(),
                     pri.name(), TicketStatus.PENDING.name(), 0, dueAt);
+            String ticketNo = TicketNo.format(now.toLocalDate(), (int) id);
+            TicketDao.updateTicketNo(c, id, ticketNo);
+
             TicketEventDao.insert(c, id, user.id(), "SUBMIT", null,
                     TicketStatus.PENDING.name(), null);
 

@@ -100,3 +100,12 @@
 - [x] tag v1.0.0
 
 **全部 D1–D8 已于 2026-12-26 完成**（原计划到 12/30，提前 4 天收尾）。
+
+## 发布后复查 · v1.0.1（2026-12-26）
+
+- [x] 10 线程并发提交原为 9/10 500 → 改 id 型 ticketNo 后 10/10 201 唯一
+- [x] 30 个不同学生账号同时登录+提交 → 30/30 201，单号唯一（scripts/smoke_scale.py）
+- [x] DB 改 Tomcat JDBC 连接池（maxActive 20, maxWait 3s, SELECT 1 校验）+ DbPoolListener
+- [x] 3 个复合索引（reporter/assignee/status + created_at）
+- [x] 30 路并发列表 200（0.05s）
+- [x] tag v1.0.1

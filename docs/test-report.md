@@ -167,3 +167,17 @@ mysql -uroot -p repair_system < db/seed.sql
 - 同一毫秒并发「提交报修」时单号生成不是严格串行（唯一索引会挡重复但可能 500，不会串改数据）。
 - 没做注册/找回密码/删除工单/操作日志 Filter（R-23）。
 - 没有单元测试覆盖 DAO（依赖 MySQL；由接口冒烟覆盖）。
+
+## 6. 多学生规模验证（v1.0.1 复查补充）
+
+| 验证 | 结果 |
+|---|---|
+| 10 线程同学生并发提交报修（修复前） | **9/10 → 500**（`Duplicate entry ... uk_ticket_no`） |
+| 10 线程同学生并发提交报修（id 型单号后） | **10/10 → 201**，10 个 ticketNo 唯一 |
+| 30 个不同学生账号同时登录 + 提交 | **30/30 → 201**，30 个 ticketNo 唯一（`scripts/smoke_scale.py`） |
+| 30 路并发列表请求（连接池） | 30/30 → 200，约 0.05s |
+| 复合索引 | `(reporter_id, created_at)` / `(assignee_id, created_at)` / `(status, created_at)`，覆盖列表排序 |
+| 连接池 | Tomcat JDBC：initial 2 / maxIdle 10 / maxActive 20 / maxWait 3000ms / `SELECT 1` 校验 |
+
+> `scripts/smoke_scale.py` 需要 `mysql` 命令行 + REPAIR_DB_* 环境变量；它会临时插入 30 个学生账号，
+> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表 190 个断言，是单独的补测。

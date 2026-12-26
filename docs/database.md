@@ -32,6 +32,11 @@
 
 - `ticket`: `uk_ticket_no(ticket_no)`、`idx_ticket_status`、`idx_ticket_reporter`、
   `idx_ticket_assignee`、`idx_ticket_created`、`idx_ticket_due`
+- D8 规模复查新增：`idx_ticket_reporter_created(reporter_id, created_at)`、
+  `idx_ticket_assignee_created(assignee_id, created_at)`、`idx_ticket_status_created(status, created_at)`
+  （覆盖「我的报修 / 我的任务 / 按状态」列表的 `ORDER BY created_at DESC`）
+- ticketNo 规则（v1.0.1 起）：先用唯一临时串插入拿自增 id → 写 `R<日期>-<id 补零>`
+  （如 `R20261226-0011`）。用 id 生成 → 并发提交不会撞唯一键。
 - `ticket_event`: `idx_event_ticket(ticket_id, created_at)`
 - `notification`: `idx_notification_user(user_id, is_read)`
 - `attachment`: `idx_attachment_ticket(ticket_id, kind)`

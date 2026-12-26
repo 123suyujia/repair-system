@@ -1,16 +1,18 @@
 package edu.repair.util;
 
 import edu.repair.exception.DbException;
+import org.apache.tomcat.jdbc.pool.DataSource;
+import org.apache.tomcat.jdbc.pool.PoolProperties;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 
 /**
  * 数据库连接工具。连接参数取自 Tomcat 进程环境变量：
  * REPAIR_DB_URL / REPAIR_DB_USER / REPAIR_DB_PASSWORD。
- * 每次操作独立建立连接；需要事务时用 inTransaction。
+ * 用 Tomcat JDBC 连接池（初始 2 / 最大 20 / 等待最多 3s）；需要事务时用 inTransaction。
+ * 多学生并发时不会每次请求都新建 MySQL 连接（MySQL 默认 max_connections 151）。
  */
 public final class Db {
     private static final String ENV_URL = "REPAIR_DB_URL";
@@ -29,14 +31,58 @@ public final class Db {
 
     private Db() {}
 
-    public static Connection getConnection() throws SQLException {
-        String url = System.getenv(ENV_URL);
-        String user = System.getenv(ENV_USER);
-        String password = System.getenv(ENV_PASSWORD);
-        if (url == null || url.isBlank()) {
-            throw new SQLException("缺少数据库连接配置 " + ENV_URL);
+    private static volatile DataSource dataSource;
+
+    private static DataSource dataSource() throws SQLException {
+        DataSource ds = dataSource;
+        if (ds != null) return ds;
+        synchronized (Db.class) {
+            if (dataSource == null) {
+                String url = System.getenv(ENV_URL);
+                String user = System.getenv(ENV_USER);
+                String password = System.getenv(ENV_PASSWORD);
+                if (url == null || url.isBlank()) {
+                    throw new SQLException("缺少数据库连接配置 " + ENV_URL);
+                }
+                PoolProperties p = new PoolProperties();
+                p.setUrl(url);
+                p.setUsername(user);
+                p.setPassword(password);
+                p.setDriverClassName("com.mysql.cj.jdbc.Driver");
+                p.setInitialSize(2);
+                p.setMinIdle(2);
+                p.setMaxIdle(10);
+                p.setMaxActive(20);
+                p.setMaxWait(3000);
+                p.setValidationQuery("SELECT 1");
+                p.setTestWhileIdle(true);
+                p.setTimeBetweenEvictionRunsMillis(30000);
+                p.setMinEvictableIdleTimeMillis(60000);
+                p.setRemoveAbandoned(true);
+                p.setRemoveAbandonedTimeout(60);
+                p.setLogAbandoned(false);
+                p.setJmxEnabled(false);
+                p.setFairQueue(true);
+                p.setName("repair-pool");
+                dataSource = new DataSource(p);
+            }
+            return dataSource;
         }
-        return DriverManager.getConnection(url, user, password);
+    }
+
+    /** 应用停止时由 DbPoolListener 调用，关闭连接池。 */
+    public static void closePool() {
+        synchronized (Db.class) {
+            DataSource ds = dataSource;
+            if (ds != null) {
+                ds.close();
+                dataSource = null;
+            }
+        }
+    }
+
+    public static Connection getConnection() throws SQLException {
+        return dataSource().getConnection();
     }
 
     /** 最近一次 ping 失败的异常信息（诊断用，health 接口返回）。 */

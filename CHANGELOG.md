@@ -1,5 +1,22 @@
 # Changelog
 
+## [v1.0.1] - 2026-12-26（多学生规模复查）
+
+### Fixed
+- **并发提交报修单号冲突 → 500**：原「SELECT 当天 MAX(ticket_no)+1」在 10 线程并发下 9/10 都 500。
+  改为：先用唯一临时串（20 字符）插入拿自增 id → 再写正式单号 `R<日期>-<id 补零>`。
+  修后 10 线程 10/10 → 201 且 10 个单号唯一；30 个不同学生并发 30/30 → 201 唯一。
+- **DB 连接**：`DriverManager.getConnection` 每次新建 → Tomcat JDBC 连接池
+  （initial 2 / minIdle 2 / maxIdle 10 / maxActive 20 / maxWait 3000ms / validationQuery SELECT 1 / 空闲校验）；
+  新增 `listener/DbPoolListener` 在应用停止时关闭池。
+
+### Changed
+- `ticket` 表新增复合索引：`idx_ticket_reporter_created(reporter_id, created_at)`、
+  `idx_ticket_assignee_created(assignee_id, created_at)`、`idx_ticket_status_created(status, created_at)`
+  （学生/维修工/状态列表按 `ORDER BY created_at DESC` 不再 filesort）
+- 新增 `scripts/smoke_scale.py`：临时 30 个学生账号 → 30 人同时登录并提交 → 全 201 + 单号唯一
+- 文档：单号规则（id 型）、索引说明、测试报告增加规模验证段
+
 ## [v1.0.0] - 2026-12-26（D8 · 首个正式版）
 
 ### Added

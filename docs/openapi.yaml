@@ -181,7 +181,7 @@ paths:
           application/x-www-form-urlencoded:
             schema:
               type: object
-              required: [title, description, categoryId, location]
+              required: [title, description, categoryId, location, building]
               properties:
                 title: {type: string, maxLength: 100}
                 description: {type: string, maxLength: 2000}
@@ -320,7 +320,7 @@ paths:
   /api/stats/overview:
     get:
       tags: [看板]
-      summary: 看板统计（按角色范围：ADMIN 全部 / STUDENT 自己 / TECHNICIAN 自己）
+      summary: 看板统计（按角色范围：ADMIN 全部 / STUDENT 自己 / TECHNICIAN 自己 / DORM_MANAGER 本楼栋）
       responses:
         '200':
           description: 统计
@@ -651,7 +651,7 @@ components:
       required: [scope, total, byStatus, overdue, mttrHours, slaEvaluated, slaMet, slaMetRate,
                  satisfactionAvg, satisfactionCount, byCategory, highFrequency]
       properties:
-        scope: {type: string, enum: [ADMIN, STUDENT, TECHNICIAN]}
+        scope: {type: string, enum: [ADMIN, STUDENT, TECHNICIAN, DORM_MANAGER]}
         total: {type: integer}
         byStatus:
           type: object

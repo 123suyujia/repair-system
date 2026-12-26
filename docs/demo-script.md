@@ -8,7 +8,7 @@
 - Tomcat 已起：<http://localhost:8080/repair-system/>，先看健康检查：
   `http://localhost:8080/repair-system/api/health` → `status UP, database UP, version 1.0.0`
 - 数据：`mysql -uroot -p repair_system < db/seed.sql`（10 条演示工单，覆盖 6 个状态）
-- 账号：`20260001 / demo123`（学生张三）· `admin / admin123` · `tech01 / tech123`（王师傅）
+- 账号：`20260001 / demo123`（学生张三）· `admin / admin123` · `tech01 / tech123`（王师傅）· `dorm01 / dorm123`（3号宿舍楼宿管）
 
 ## 1. 学生提交报修（1 分钟）
 
@@ -69,7 +69,7 @@ python3 scripts/smoke_state_machine.py | tail -2
 ## 7. 收尾
 
 - 健康检查：`GET /api/health` → `version 1.0.0 · database UP`
-- 测试：`mvn test`（14）+ `scripts/run_all_smoke.sh`（176）→ **190 断言全绿**
+- 测试：`mvn test`（14）+ `scripts/run_all_smoke.sh`（221，8 套）→ **235 断言全绿**
 - 演示完记得 `mysql ... < db/seed.sql` 恢复干净数据。
 
 ## 附：curl 快速体验（管理员）
@@ -82,3 +82,11 @@ curl -s -c /tmp/c.txt -X POST $BASE/api/sessions \
 curl -s -b /tmp/c.txt $BASE/api/stats/overview | head -c 400
 curl -s -b /tmp/c.txt "$BASE/api/tickets?status=PENDING&size=3" | head -c 400
 ```
+
+## 8. 宿管楼栋 + 操作日志（v1.1.0 补）
+
+- 退出 → `dorm01 / dorm123` → 自动进「楼栋看板 · 3号宿舍楼」：只有 1 条本楼栋工单，没有导出/操作日志/派单按钮；
+  直接访问 5号宿舍楼的单 → 403。
+- 管理员：点右上「操作日志」→ audit.html（可按 URI/用户/IP 搜；每页 50 条）；
+  `GET /api/audit-logs?keyword=tickets` 也可 curl。
+- 学生新建报修：多了一个「楼栋 / 区域」下拉（11 项）。

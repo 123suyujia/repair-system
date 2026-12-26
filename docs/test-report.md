@@ -181,7 +181,7 @@ mysql -uroot -p repair_system < db/seed.sql
 | 连接池 | Tomcat JDBC：initial 2 / maxIdle 10 / maxActive 20 / maxWait 3000ms / `SELECT 1` 校验 |
 
 > `scripts/smoke_scale.py` 需要 `mysql` 命令行 + REPAIR_DB_* 环境变量；它会临时插入 30 个学生账号，
-> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表 202 个断言，是单独的补测。
+> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表的 235 个断言，是单独的补测。
 
 ## 7. v1.0.2 补齐：操作日志 + CSV 导出（12 个断言）
 
@@ -193,7 +193,7 @@ mysql -uroot -p repair_system < db/seed.sql
   字段 CSV 转义（逗号、双引号）。
   验证：表头/行数 == 列表 total、status=PENDING 过滤 2 行、含逗号引号的标题原样还原、学生 403、未登录 401。
 - 管理页面（admin.html）工具栏加了「导出 CSV」按钮，跟随当前筛选条件。
-- 全量复跑：**202 断言全绿**（14 JUnit + 188 接口冒烟：22/26/46/40/17/25/12）。
+- v1.0.2 时全量复跑：**202 断言全绿**（14 JUnit + 188 接口冒烟：22/26/46/40/17/25/12）。
 
 ## 8. v1.1.0 宿管楼栋 + 管理员操作日志（33 个断言）
 

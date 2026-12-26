@@ -157,7 +157,7 @@ mysql -uroot -p repair_system < db/seed.sql     # 冒烟会写测试数据，跑
 - **JUnit 14**：`TicketStateMachineTest`（48 种 from×action 全枚举）· `JsonTest` · `PasswordTest`
 - **接口冒烟 176**：认证 22 / 报修单 26 / 状态机 46（含并发接单 1 成功 1 409）/ 看板 40 / 照片 17 / 安全 25
 - **合计 235 个断言全绿**；浏览器 E2E：管理员派单 → 维修工接单/完工 → 学生 5 星确认 → 通知已读
-- 详见 [docs/test-report.md](docs/test-report.md)；接口规格见 [docs/openapi.yaml](docs/openapi.yaml)（16 paths / 15 schemas）
+- 详见 [docs/test-report.md](docs/test-report.md)；接口规格见 [docs/openapi.yaml](docs/openapi.yaml)（18 paths / 17 schemas）
 
 ## 目录
 

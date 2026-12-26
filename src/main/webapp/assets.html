@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>资产台账 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">报</div>
+        <div><h1>智慧校园公共设施报修平台</h1></div>
+    </div>
+    <div class="userbox">
+        <span id="who">…</span>
+        <span id="roleBadge" class="badge">…</span>
+        <button id="logoutButton" class="btn btn-ghost" type="button">退出登录</button>
+    </div>
+</header>
+<main class="page">
+    <a class="link-back" href="admin.html">← 返回管理看板</a>
+    <div class="page-head">
+        <div>
+            <h1 id="assetsTitle">资产台账</h1>
+            <p class="muted" id="assetsSub">设备档案 · 扫码报修</p>
+        </div>
+        <button id="addAssetButton" class="btn btn-primary btn-sm" type="button">＋ 新增资产</button>
+    </div>
+
+    <section class="card">
+        <div class="toolbar">
+            <input id="keywordInput" type="search" placeholder="搜索资产码 / 名称 / 地点" aria-label="搜索">
+            <select id="buildingFilter" aria-label="楼栋筛选"><option value="">全部楼栋</option></select>
+            <select id="statusFilter" aria-label="状态筛选">
+                <option value="">全部状态</option>
+                <option value="NORMAL">正常</option>
+                <option value="REPAIRING">维修中</option>
+                <option value="RETIRED">停用</option>
+            </select>
+            <button id="searchButton" class="btn btn-outline btn-sm" type="button">筛选</button>
+        </div>
+
+        <p id="listMessage" class="muted">加载中…</p>
+        <div id="listEmpty" class="empty" hidden>没有符合条件的资产</div>
+        <table id="assetTable" class="ticket-table" hidden>
+            <thead>
+            <tr>
+                <th>资产码</th><th>名称</th><th>分类</th><th>楼栋</th><th>位置</th>
+                <th>状态</th><th>在办</th><th></th>
+            </tr>
+            </thead>
+            <tbody id="assetBody"></tbody>
+        </table>
+
+        <div class="pager">
+            <span id="pageInfo"></span>
+            <button id="prevButton" class="btn btn-outline btn-sm" type="button">上一页</button>
+            <button id="nextButton" class="btn btn-outline btn-sm" type="button">下一页</button>
+        </div>
+    </section>
+
+    <section class="card" id="formCard" hidden>
+        <h2 id="formTitle">新增资产</h2>
+        <form id="assetForm" class="form-grid" novalidate>
+            <div class="field">
+                <label for="fCode">资产码 *</label>
+                <input id="fCode" maxlength="32" placeholder="例如 AS-0011" required>
+            </div>
+            <div class="field">
+                <label for="fName">名称 *</label>
+                <input id="fName" maxlength="100" required>
+            </div>
+            <div class="field">
+                <label for="fCategoryId">分类 *</label>
+                <select id="fCategoryId" class="input"></select>
+            </div>
+            <div class="field">
+                <label for="fBuilding">楼栋 / 区域 *</label>
+                <select id="fBuilding" class="input"></select>
+            </div>
+            <div class="field">
+                <label for="fLocation">位置 *</label>
+                <input id="fLocation" maxlength="120" required>
+            </div>
+            <div class="field">
+                <label for="fStatus">状态</label>
+                <select id="fStatus" class="input">
+                    <option value="NORMAL">正常</option>
+                    <option value="REPAIRING">维修中</option>
+                    <option value="RETIRED">停用</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="fNote">备注</label>
+                <input id="fNote" maxlength="255">
+            </div>
+            <p id="formError" class="error" hidden role="alert"></p>
+            <div>
+                <button id="saveButton" type="submit" class="btn btn-primary btn-sm">保存</button>
+                <button id="cancelButton" type="button" class="btn btn-outline btn-sm">取消</button>
+            </div>
+        </form>
+    </section>
+</main>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/assets.js"></script>
+</body>
+</html>

@@ -1,5 +1,23 @@
 # Changelog
 
+## [v1.2.0] - 2026-12-27（资产台账 + 二维码扫码报修）
+
+### Added
+- 新表 `asset`（code 唯一 / name / category_id / building / location / status NORMAL·REPAIRING·RETIRED / note）
+- `ticket.asset_id`（可空、FK ON DELETE SET NULL、索引）+ `TicketView` 的 `assetId/assetCode/assetName`
+- `GET /api/assets`（列表/筛选/分页；宿管强制本楼栋）、`GET /api/assets/{id}`（详情 + 该设备历史工单）
+- `POST /api/assets`、`POST /api/assets/{id}`（ADMIN 新增/修改；code 不可改）
+- 选资产报修：`POST /api/tickets` 可带 `assetId` → 自动用资产的 楼栋/分类/地点（不允许对停用资产报修）
+- 页面：`assets.html`（资产列表 + ADMIN 新增/编辑；宿管只读本楼栋）、`asset.html`（详情 + **二维码** + 历史工单 + 为该设备报修）
+- 本地 `js/vendor/qrcode.min.js`（无 CDN）；二维码 = `index.html?asset=<code>` → 登录后直达 new-ticket 预填
+- `new-ticket.html`「关联设备」下拉（选后自动带出 楼栋/分类/地点）；ticket 详情 → 资产链接
+- `db/migrations/v1.2.0.sql`；`seed.sql` 10 个演示资产 AS-0001…AS-0010；truncate 加 asset
+- `scripts/smoke_asset.py` 29 项
+
+### Changed
+- 测试：**264 断言**（14 JUnit + 250 接口冒烟，9 套：22/26/46/40/17/25/12/33/29）
+- README「7 张表」+ 资产亮点 + 页面；api / openapi（20 paths / 20 schemas）/ database / test-report
+
 ## [v1.1.1] - 2026-12-26
 
 ### Changed

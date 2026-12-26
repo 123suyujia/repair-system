@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>资产详情 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">报</div>
+        <div><h1>智慧校园公共设施报修平台</h1></div>
+    </div>
+    <div class="userbox">
+        <span id="who">…</span>
+        <span id="roleBadge" class="badge">…</span>
+        <button id="logoutButton" class="btn btn-ghost" type="button">退出登录</button>
+    </div>
+</header>
+<main class="page">
+    <a class="link-back" id="assetBack" href="assets.html">← 返回资产台账</a>
+    <p id="assetMessage" class="muted">加载中…</p>
+
+    <article id="assetDetail" hidden>
+        <div class="page-head">
+            <div>
+                <h1 id="aName"></h1>
+                <p class="ticket-no" id="aCode"></p>
+            </div>
+            <span id="aStatus" class="badge-status"></span>
+        </div>
+
+        <section class="card">
+            <dl class="detail-grid">
+                <dt>分类</dt><dd id="aCategory"></dd>
+                <dt>楼栋</dt><dd id="aBuilding"></dd>
+                <dt>位置</dt><dd id="aLocation"></dd>
+                <dt>在办工单</dt><dd id="aOpen"></dd>
+                <dt>备注</dt><dd id="aNote"></dd>
+                <dt>建档时间</dt><dd id="aCreated"></dd>
+            </dl>
+            <p><a id="reportLink" class="btn btn-primary btn-sm" href="new-ticket.html">为该设备报修</a></p>
+        </section>
+
+        <section class="card">
+            <h2>资产二维码</h2>
+            <div id="qrcode"></div>
+            <p class="muted" id="qrUrl"></p>
+            <p class="hint">扫码 → 登录 → 自动带出这个资产（楼栋/分类/地点）</p>
+        </section>
+
+        <section class="card">
+            <h2>该设备的历史工单</h2>
+            <div id="historyArea" class="muted">加载中…</div>
+        </section>
+    </article>
+</main>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/vendor/qrcode.min.js"></script>
+<script src="js/asset.js"></script>
+</body>
+</html>

@@ -19,6 +19,7 @@ tags:
   - name: 看板
   - name: 通知
   - name: 用户与分类
+  - name: 资产
 
 paths:
   /api/health:
@@ -188,6 +189,7 @@ paths:
                 categoryId: {type: integer}
                 location: {type: string, maxLength: 120}
                 building: {type: string, description: 楼栋/区域（取值来自 /api/buildings，必填）}
+                assetId: {type: integer, description: 选设备报修：用资产的 分类/楼栋/地点 覆盖（可选）}
                 priority: {type: string, enum: [LOW, NORMAL, HIGH, URGENT], default: NORMAL}
       responses:
         '201':
@@ -442,6 +444,116 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
 
+
+  /api/assets:
+    get:
+      tags: [资产]
+      summary: 资产台账列表（keyword/building/categoryId/status 过滤；宿管强制本楼栋）
+      parameters:
+        - {name: keyword, in: query, schema: {type: string}}
+        - {name: building, in: query, schema: {type: string}}
+        - {name: categoryId, in: query, schema: {type: integer}}
+        - {name: status, in: query, schema: {type: string, enum: [NORMAL, REPAIRING, RETIRED]}}
+        - {name: page, in: query, schema: {type: integer, default: 1}}
+        - {name: size, in: query, schema: {type: integer, default: 20, maximum: 50}}
+      responses:
+        '200':
+          description: 资产分页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/AssetPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [资产]
+      summary: 新增资产（仅 ADMIN）
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [code, name, categoryId, building, location]
+              properties:
+                code: {type: string, maxLength: 32}
+                name: {type: string, maxLength: 100}
+                categoryId: {type: integer}
+                building: {type: string}
+                location: {type: string, maxLength: 120}
+                status: {type: string, enum: [NORMAL, REPAIRING, RETIRED], default: NORMAL}
+                note: {type: string, maxLength: 255}
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/AssetView'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /api/assets/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+    get:
+      tags: [资产]
+      summary: 资产详情 + 该设备历史工单（按查看人过滤）
+      responses:
+        '200':
+          description: 资产详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/AssetDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      tags: [资产]
+      summary: 修改资产（仅 ADMIN；code 不可改）
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                categoryId: {type: integer}
+                building: {type: string}
+                location: {type: string}
+                status: {type: string, enum: [NORMAL, REPAIRING, RETIRED]}
+                note: {type: string}
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/AssetView'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
 components:
   securitySchemes:
     sessionCookie:
@@ -554,6 +666,9 @@ components:
         categoryName: {type: string}
         location: {type: string}
         building: {type: string, description: 楼栋/区域（宿管数据范围）}
+        assetId: {type: integer, format: int64, nullable: true}
+        assetCode: {type: string, nullable: true}
+        assetName: {type: string, nullable: true}
         reporterId: {type: integer, format: int64}
         reporterName: {type: string}
         assigneeId: {type: integer, format: int64, nullable: true}
@@ -710,6 +825,42 @@ components:
         ms: {type: integer, nullable: true}
         user: {type: string}
         ua: {type: string}
+
+    AssetView:
+      type: object
+      required: [id, code, name, categoryId, categoryName, building, location, status, openTicketCount]
+      properties:
+        id: {type: integer, format: int64}
+        code: {type: string, example: AS-0001}
+        name: {type: string}
+        categoryId: {type: integer}
+        categoryName: {type: string}
+        building: {type: string}
+        location: {type: string}
+        status: {type: string, enum: [NORMAL, REPAIRING, RETIRED]}
+        note: {type: string, nullable: true}
+        createdAt: {type: string}
+        openTicketCount: {type: integer}
+
+    AssetDetail:
+      allOf:
+        - $ref: '#/components/schemas/AssetView'
+        - type: object
+          properties:
+            tickets:
+              type: array
+              items: {$ref: '#/components/schemas/Ticket'}
+              description: 历史工单（ADMIN/宿管=全；学生=自己的；维修工=派给自己的）
+
+    AssetPage:
+      type: object
+      required: [items, page, size, total, totalPages]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/AssetView'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+        totalPages: {type: integer}
 
 security:
   - sessionCookie: []

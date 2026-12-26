@@ -69,7 +69,7 @@ python3 scripts/smoke_state_machine.py | tail -2
 ## 7. 收尾
 
 - 健康检查：`GET /api/health` → `version 1.0.0 · database UP`
-- 测试：`mvn test`（14）+ `scripts/run_all_smoke.sh`（221，8 套）→ **235 断言全绿**
+- 测试：`mvn test`（14）+ `scripts/run_all_smoke.sh`（250，9 套）→ **264 断言全绿**
 - 演示完记得 `mysql ... < db/seed.sql` 恢复干净数据。
 
 ## 附：curl 快速体验（管理员）
@@ -90,3 +90,11 @@ curl -s -b /tmp/c.txt "$BASE/api/tickets?status=PENDING&size=3" | head -c 400
 - 管理员：点右上「操作日志」→ audit.html（可按 URI/用户/IP 搜；每页 50 条）；
   `GET /api/audit-logs?keyword=tickets` 也可 curl。
 - 学生新建报修：多了一个「楼栋 / 区域」下拉（11 项）。
+
+## 9. 资产台账 + 二维码（v1.2.0）
+
+- 管理员：看板 → 「资产台账」→ 10 个资产（AS-0001…），可「新增资产」/「编辑」/ 改状态
+- 点任一资产 → 详情：信息 + 二维码 + 该设备历史工单 + 「为该设备报修」
+- 用手机/浏览器扫码（或直接打开 `index.html?asset=AS-0001`）→ 登录 → 自动跳新建报修，
+  设备已选、楼栋/分类/地点已带出 → 提交 → 详情里有「资产：AS-0001 …」链接
+- 宿管登录 → 资产台账：只看到 3号宿舍楼；看不到别楼栋资产（403）

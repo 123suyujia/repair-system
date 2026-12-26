@@ -22,7 +22,7 @@ public final class TicketDao {
 
     private static final String SELECT_COLS =
             "t.id, t.ticket_no, t.title, t.description, t.category_id, c.name AS category_name, "
-          + "t.location, t.building, t.reporter_id, r.display_name AS reporter_name, "
+          + "t.location, t.building, t.asset_id, ast.code AS asset_code, ast.name AS asset_name, t.reporter_id, r.display_name AS reporter_name, "
           + "t.assignee_id, a.display_name AS assignee_name, "
           + "t.priority, t.status, t.version, t.due_at, t.accepted_at, t.completed_at, t.closed_at, "
           + "t.completion_note, t.rating, t.rating_comment, t.created_at, t.updated_at ";
@@ -31,7 +31,8 @@ public final class TicketDao {
             " FROM ticket t "
           + "LEFT JOIN category c ON c.id = t.category_id "
           + "LEFT JOIN app_user r ON r.id = t.reporter_id "
-          + "LEFT JOIN app_user a ON a.id = t.assignee_id ";
+          + "LEFT JOIN app_user a ON a.id = t.assignee_id "
+          + "LEFT JOIN asset ast ON ast.id = t.asset_id ";
 
     public static TicketView findById(Connection c, long id) throws SQLException {
         String sql = "SELECT " + SELECT_COLS + FROM_JOIN + " WHERE t.id = ?";
@@ -128,13 +129,13 @@ public final class TicketDao {
      * @return 新工单 id
      */
     public static long insert(Connection c, String ticketNo, String title, String description,
-                              int categoryId, String location, String building, long reporterId,
-                              String priority, String status, int version, LocalDateTime dueAt)
-            throws SQLException {
+                              int categoryId, String location, String building, Long assetId,
+                              long reporterId, String priority, String status, int version,
+                              LocalDateTime dueAt) throws SQLException {
         String sql = "INSERT INTO ticket "
-                + "(ticket_no, title, description, category_id, location, building, reporter_id, assignee_id, "
+                + "(ticket_no, title, description, category_id, location, building, asset_id, reporter_id, assignee_id, "
                 + " priority, status, version, due_at, created_at, updated_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NOW(), NOW())";
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NOW(), NOW())";
         try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, ticketNo);
             ps.setString(2, title);
@@ -142,11 +143,12 @@ public final class TicketDao {
             ps.setInt(4, categoryId);
             ps.setString(5, location);
             ps.setString(6, building);
-            ps.setLong(7, reporterId);
-            ps.setString(8, priority);
-            ps.setString(9, status);
-            ps.setInt(10, version);
-            ps.setObject(11, dueAt);
+            ps.setObject(7, assetId);
+            ps.setLong(8, reporterId);
+            ps.setString(9, priority);
+            ps.setString(10, status);
+            ps.setInt(11, version);
+            ps.setObject(12, dueAt);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -228,12 +230,29 @@ public final class TicketDao {
         return execUpdate(c, "UPDATE ticket SET ticket_no = ? WHERE id = ?", ticketNo, id);
     }
 
+    /** 某资产的历史工单（服务层会按当前用户过滤可见性）。 */
+    public static List<TicketView> findByAsset(Connection c, long assetId) throws SQLException {
+        String sql = "SELECT " + SELECT_COLS + FROM_JOIN + " WHERE t.asset_id = ? "
+                + "ORDER BY t.created_at DESC, t.id DESC";
+        List<TicketView> out = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setLong(1, assetId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) out.add(mapView(rs));
+            }
+        }
+        return out;
+    }
+
     private static TicketView mapView(ResultSet rs) throws SQLException {
         TicketStatus status = TicketStatus.valueOf(rs.getString("status"));
         LocalDateTime due = toLdt(rs.getTimestamp("due_at"));
 
         long assigneeRaw = rs.getLong("assignee_id");
         Long assigneeId = rs.wasNull() ? null : assigneeRaw;
+
+        long assetRaw = rs.getLong("asset_id");
+        Long assetId = rs.wasNull() ? null : assetRaw;
 
         Integer rating = null;
         Object ratingObj = rs.getObject("rating");
@@ -254,6 +273,9 @@ public final class TicketDao {
                 rs.getString("category_name"),
                 rs.getString("location"),
                 rs.getString("building"),
+                assetId,
+                rs.getString("asset_code"),
+                rs.getString("asset_name"),
                 rs.getLong("reporter_id"),
                 rs.getString("reporter_name"),
                 assigneeId,

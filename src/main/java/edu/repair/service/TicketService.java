@@ -1,11 +1,13 @@
 package edu.repair.service;
 
+import edu.repair.dao.AssetDao;
 import edu.repair.dao.AttachmentDao;
 import edu.repair.dao.CategoryDao;
 import edu.repair.dao.NotificationDao;
 import edu.repair.dao.TicketDao;
 import edu.repair.dao.TicketEventDao;
 import edu.repair.dao.UserDao;
+import edu.repair.dto.AssetView;
 import edu.repair.dto.AttachmentView;
 import edu.repair.dto.PageResult;
 import edu.repair.dto.SessionUser;
@@ -38,7 +40,7 @@ public final class TicketService {
 
     public static TicketView create(SessionUser user, String title, String description,
                                     String categoryIdParam, String location, String buildingParam,
-                                    String priorityParam) {
+                                    String assetIdParam, String priorityParam) {
         String t = title == null ? "" : title.trim();
         String d = description == null ? "" : description.trim();
         String loc = location == null ? "" : location.trim();
@@ -72,18 +74,46 @@ public final class TicketService {
             }
         }
 
+        Long assetId = null;
+        if (assetIdParam != null && !assetIdParam.isBlank()) {
+            try {
+                assetId = Long.parseLong(assetIdParam.trim());
+                if (assetId <= 0) throw new NumberFormatException();
+            } catch (NumberFormatException e) {
+                throw ApiException.badRequest("assetId 不合法");
+            }
+        }
+
         final int catId = categoryId;
         final TicketPriority pri = priority;
+        final Long aid = assetId;
 
-        return createOnce(user, t, d, catId, loc, bld, pri);
+        return createOnce(user, t, d, catId, loc, bld, aid, pri);
     }
 
     private static TicketView createOnce(SessionUser user, String t, String d, int catId,
-                                         String loc, String building, TicketPriority pri) {
+                                         String loc, String building, Long assetId,
+                                         TicketPriority pri) {
         return Db.inTransaction(c -> {
-            Category category = CategoryDao.findById(c, catId);
-            if (category == null || !category.active()) {
-                throw ApiException.badRequest("分类不存在或已停用");
+            int useCatId = catId;
+            String useLoc = loc;
+            String useBuilding = building;
+
+            if (assetId != null) {
+                // 选了资产：用它台账上的 分类/楼栋/地点 覆盖表单值（单一真相来源）
+                AssetView asset = AssetDao.findById(c, assetId);
+                if (asset == null) throw ApiException.badRequest("资产不存在");
+                if ("RETIRED".equals(asset.status())) {
+                    throw ApiException.badRequest("该资产已停用，不能报修");
+                }
+                useCatId = asset.categoryId();
+                useLoc = asset.location();
+                useBuilding = asset.building();
+            } else {
+                Category category = CategoryDao.findById(c, catId);
+                if (category == null || !category.active()) {
+                    throw ApiException.badRequest("分类不存在或已停用");
+                }
             }
 
             LocalDateTime now = LocalDateTime.now();
@@ -92,7 +122,7 @@ public final class TicketService {
             // 并发安全：先用唯一临时串插入拿自增 id，再用 id 生成正式单号（R<日期>-<id 补零>）。
             // 以前用 SELECT MAX(当天单号)+1，多个学生同时提交会撞唯一键 → 500。
             String tempNo = "TMP-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-            long id = TicketDao.insert(c, tempNo, t, d, catId, loc, building, user.id(),
+            long id = TicketDao.insert(c, tempNo, t, d, useCatId, useLoc, useBuilding, assetId, user.id(),
                     pri.name(), TicketStatus.PENDING.name(), 0, dueAt);
             String ticketNo = TicketNo.format(now.toLocalDate(), (int) id);
             TicketDao.updateTicketNo(c, id, ticketNo);
@@ -102,7 +132,7 @@ public final class TicketService {
 
             for (User admin : UserDao.findByRole(c, Role.ADMIN)) {
                 NotificationDao.insert(c, admin.id(), id, "SUBMITTED",
-                        "新报修：" + ticketNo + " " + t + "（" + loc + "）");
+                        "新报修：" + ticketNo + " " + t + "（" + useLoc + "）");
             }
 
             return TicketDao.findById(c, id);

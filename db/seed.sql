@@ -18,6 +18,7 @@ TRUNCATE TABLE attachment;
 TRUNCATE TABLE notification;
 TRUNCATE TABLE ticket_event;
 TRUNCATE TABLE ticket;
+TRUNCATE TABLE asset;
 TRUNCATE TABLE category;
 TRUNCATE TABLE app_user;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -38,6 +39,20 @@ INSERT INTO category (id, name, sort, active) VALUES
 (4, '网络多媒体', 4, 1),
 (5, '照明', 5, 1),
 (6, '其他', 6, 1);
+
+-- 10 条演示资产（v1.2.0）：AS-0001…AS-0010，一一对应下面 10 张演示工单
+INSERT INTO asset (id, code, name, category_id, building, location, status, note) VALUES
+(1,  'AS-0001', '图书馆 2F 东侧洗手池水龙头',  1, '图书馆',   '图书馆 2F 东侧卫生间', 'NORMAL', NULL),
+(2,  'AS-0002', '教学楼A 305 照明灯组',       5, '教学楼A', '教学楼A 305',         'NORMAL', NULL),
+(3,  'AS-0003', '3号宿舍楼 1F 洗衣机',        1, '3号宿舍楼', '3号宿舍楼 1F 洗衣房', 'NORMAL', NULL),
+(4,  'AS-0004', '体育馆篮球架',               2, '体育馆',   '体育馆',             'NORMAL', NULL),
+(5,  'AS-0005', '科技楼 402 空调',            3, '科技楼',   '科技楼 402',         'NORMAL', NULL),
+(6,  'AS-0006', '一教楼 201 投影仪',          4, '一教楼',   '一教楼 201',         'NORMAL', NULL),
+(7,  'AS-0007', '5号宿舍楼 412 门锁',         2, '5号宿舍楼', '5号宿舍楼 412',     'NORMAL', NULL),
+(8,  'AS-0008', '实验楼 B1 机房网络接口',     4, '实验楼',   '实验楼 B1 机房',     'NORMAL', NULL),
+(9,  'AS-0009', '东门北侧路灯',               5, '东门',     '东门北侧路灯',       'NORMAL', NULL),
+(10,'AS-0010', '二食堂门口排水口',             1, '二食堂',   '二食堂门口',         'NORMAL', NULL);
+
 
 -- 10 张工单：PENDING x2 / ASSIGNED x2 / IN_PROGRESS x2 / COMPLETED x2 / CLOSED x1 / CANCELLED x1
 INSERT INTO ticket
@@ -130,6 +145,9 @@ UPDATE ticket SET building = CASE location
   WHEN '二食堂门口' THEN '二食堂'
   ELSE '其他' END
 WHERE building = '';
+
+-- v1.2.0：每张演示单关联对应资产
+UPDATE ticket SET asset_id = id WHERE id BETWEEN 1 AND 10;
 
 -- 时间线：每张单的流转记录（与上面状态一致）
 INSERT INTO ticket_event (ticket_id, actor_id, action, from_status, to_status, note, created_at) VALUES

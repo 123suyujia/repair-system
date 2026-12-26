@@ -3,6 +3,12 @@
     var form = document.getElementById('loginForm');
     var errorBox = document.getElementById('loginError');
     var button = document.getElementById('loginButton');
+    var assetParam = new URLSearchParams(window.location.search).get('asset');
+    if (assetParam) {
+        var ah = document.getElementById('assetHint');
+        ah.hidden = false;
+        ah.textContent = '扫码报修：登录后自动带入资产 ' + assetParam;
+    }
 
     document.querySelectorAll('.demo-item').forEach(function (item) {
         item.addEventListener('click', function () {
@@ -33,6 +39,9 @@
             else if (me && me.role === 'TECHNICIAN') dest = 'technician.html';
             else if (me && me.role === 'ADMIN') dest = 'admin.html';
             else if (me && me.role === 'DORM_MANAGER') dest = 'admin.html';
+            if (assetParam && me && me.role === 'STUDENT') {
+                dest = 'new-ticket.html?asset=' + encodeURIComponent(assetParam);
+            }
             window.location.href = dest;
         } catch (err) {
             showError(err.message || '登录失败，请重试');

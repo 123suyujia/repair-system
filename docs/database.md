@@ -5,7 +5,7 @@
 **连接配置**：环境变量 `REPAIR_DB_URL` / `REPAIR_DB_USER` / `REPAIR_DB_PASSWORD`
 （`jdbc:mysql://localhost:3306/repair_system?...`）
 
-## 表一览（6 张）
+## 表一览（7 张）
 
 | 表 | 做什么 | 关键点 |
 |---|---|---|
@@ -15,6 +15,7 @@
 | `ticket_event` | 时间线：每次流转一条 | `action` / `from_status` / `to_status` / `actor_id` / `note` |
 | `notification` | 站内通知 | `is_read` 未读标记 |
 | `attachment` | 报修/完工照片（D6） | `kind`: BEFORE / AFTER；`stored_name` 随机文件名 |
+| `asset` | 设备 / 资产台账（v1.2.0） | `code` 唯一（AS-0001…）；`building`；`status` NORMAL/REPAIRING/RETIRED；`ticket.asset_id` 可空外键 |
 
 ## ticket 状态字段
 
@@ -92,3 +93,12 @@
 - 楼栋枚举（BuildingService，一处维护）：图书馆 / 教学楼A / 3号宿舍楼 / 体育馆 / 科技楼 /
   一教楼 / 5号宿舍楼 / 实验楼 / 东门 / 二食堂 / 其他
 - 迁移：`db/migrations/v1.1.0.sql`（ALTER + 回填 + 2 个宿管账号 `dorm01`/`dorm02`，密码 dorm123）
+
+## v1.2.0 资产台账
+
+- `asset`：id · code(唯一) · name · category_id(FK) · building · location ·
+  status ENUM('NORMAL','REPAIRING','RETIRED') · note · created_at
+- `ticket.asset_id BIGINT NULL`（FK → asset.id ON DELETE SET NULL）+ `idx_ticket_asset`
+- 一个资产可有多个工单（历史）；`ticket.asset_id` 可空（不选设备也能报修）
+- 选资产时，`TicketService.create` 用资产上的 分类/楼栋/地点 覆盖表单值
+- 迁移：`db/migrations/v1.2.0.sql`；seed 有 10 个演示资产 AS-0001…AS-0010 对应 10 张单

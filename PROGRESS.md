@@ -127,3 +127,12 @@
 - [x] `/api/audit-logs`（ADMIN）+ audit.html 操作日志页
 - [x] smoke_dorm_audit.py 33 项；全量 235 断言
 - [x] tag v1.1.0
+
+## 12/27 v1.2.0 · 资产台账 + 二维码
+
+- [x] asset 表 + ticket.asset_id + 迁移 db/migrations/v1.2.0.sql（seed 10 资产 AS-0001…AS-0010）
+- [x] /api/assets 列表/详情 + ADMIN 新增/修改（宿管本楼栋只读；历史工单按人可见）
+- [x] 选资产报修（自动带出 楼栋/分类/地点；停用资产不能报修）
+- [x] assets.html / asset.html（二维码 vendor qrcodejs）+ new-ticket 设备下拉 + 登录 ?asset 预填
+- [x] smoke_asset.py 29 项；全量 264 断言
+- [x] tag v1.2.0

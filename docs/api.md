@@ -280,3 +280,21 @@ ACCEPTED / COMPLETED → 报修人；CLOSED / REJECTED → 维修工；CANCELLED
 - `GET /api/audit-logs?keyword=&page=&size=`（仅 ADMIN）→ 读 `repair-operations.log`：
   `{items:[{time,ip,method,uri,status,ms,user,ua}],page,size,total,totalPages}`（新的在前，size≤200，默认 50）
 - 页面：`audit.html`（管理员操作日志）；宿管登录后进入 `admin.html`（标题「楼栋看板 · 3号宿舍楼」）
+
+## v1.2.0 资产台账 / 二维码
+
+- `GET /api/assets?keyword=&building=&categoryId=&status=&page=&size=`（登录可见）
+  → `{items:[AssetView], page,size,total,totalPages}`；**宿管强制只看自己楼栋**（传入别的 building 也被覆盖）
+  - AssetView: `id, code, name, categoryId, categoryName, building, location, status, note, createdAt, openTicketCount`
+  - status: `NORMAL | REPAIRING | RETIRED`
+- `GET /api/assets/{id}` → AssetView 字段 + `tickets: TicketView[]`（历史工单；按查看人过滤：
+  ADMIN/宿管=全部，STUDENT=自己的，TECHNICIAN=派给自己的）
+  - 宿管看别楼栋的资产 → 403；不存在 → 404
+- `POST /api/assets`（仅 ADMIN）form: `code,name,categoryId,building,location,note,status` → 201
+  （code 2–32 位字母/数字/-/_，唯一；重复 400）
+- `POST /api/assets/{id}`（仅 ADMIN）同字段（**code 不可改**）→ 200 更新后 AssetView
+- `POST /api/tickets` 新增可选字段 `assetId`：选了就用资产的 分类/楼栋/地点 覆盖表单值；
+  资产不存在或 `RETIRED` → 400
+- TicketView 新增：`assetId, assetCode, assetName`（可空）
+- 前端：`assets.html`（列表 + ADMIN 增改；宿管只读本楼栋）、`asset.html?id=`（详情 + 二维码 + 历史工单）、
+  `new-ticket.html?asset=CODE` 自动预选设备；`index.html?asset=CODE` 登录后直达预填

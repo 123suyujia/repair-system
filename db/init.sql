@@ -14,6 +14,7 @@ DROP TABLE IF EXISTS attachment;
 DROP TABLE IF EXISTS notification;
 DROP TABLE IF EXISTS ticket_event;
 DROP TABLE IF EXISTS ticket;
+DROP TABLE IF EXISTS asset;
 DROP TABLE IF EXISTS category;
 DROP TABLE IF EXISTS app_user;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -43,6 +44,25 @@ CREATE TABLE category (
   UNIQUE KEY uk_category_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='报修分类';
 
+-- 设备 / 资产台账（v1.2.0）：一台设备有资产码，可贴二维码扫码报修
+CREATE TABLE asset (
+  id          BIGINT       NOT NULL AUTO_INCREMENT,
+  code        VARCHAR(32)  NOT NULL COMMENT '资产码，如 AS-0001',
+  name        VARCHAR(100) NOT NULL,
+  category_id INT          NOT NULL,
+  building    VARCHAR(40)  NOT NULL,
+  location    VARCHAR(120) NOT NULL,
+  status      ENUM('NORMAL','REPAIRING','RETIRED') NOT NULL DEFAULT 'NORMAL',
+  note        VARCHAR(255) NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_asset_code (code),
+  KEY idx_asset_building (building),
+  KEY idx_asset_category (category_id),
+  CONSTRAINT fk_asset_category FOREIGN KEY (category_id) REFERENCES category (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='设备/资产台账';
+
+
 -- 报修工单
 -- status 六状态：PENDING -> ASSIGNED -> IN_PROGRESS -> COMPLETED -> CLOSED；另有 CANCELLED
 -- version 乐观锁：每次状态变化 version+1；UPDATE ... WHERE id=? AND status=? AND version=?
@@ -55,6 +75,7 @@ CREATE TABLE ticket (
   category_id      INT          NOT NULL,
   location         VARCHAR(120) NOT NULL,
   building         VARCHAR(40)  NOT NULL DEFAULT '' COMMENT '楼栋/区域（宿管数据范围）',
+  asset_id         BIGINT       NULL COMMENT '关联资产（可空；选设备报修时填）',
   reporter_id      BIGINT       NOT NULL,
   assignee_id      BIGINT       NULL,
   priority         ENUM('LOW','NORMAL','HIGH','URGENT') NOT NULL DEFAULT 'NORMAL',
@@ -80,7 +101,9 @@ CREATE TABLE ticket (
   KEY idx_ticket_assignee_created (assignee_id, created_at),
   KEY idx_ticket_status_created (status, created_at),
   KEY idx_ticket_building_created (building, created_at),
+  KEY idx_ticket_asset (asset_id),
   CONSTRAINT fk_ticket_category FOREIGN KEY (category_id) REFERENCES category (id),
+  CONSTRAINT fk_ticket_asset FOREIGN KEY (asset_id) REFERENCES asset (id) ON DELETE SET NULL,
   CONSTRAINT fk_ticket_reporter FOREIGN KEY (reporter_id) REFERENCES app_user (id),
   CONSTRAINT fk_ticket_assignee FOREIGN KEY (assignee_id) REFERENCES app_user (id),
   CONSTRAINT ck_ticket_rating CHECK (rating IS NULL OR rating BETWEEN 1 AND 5),

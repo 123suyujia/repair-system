@@ -38,6 +38,44 @@
             showError('楼栋加载失败：' + err.message);
         }
 
+        var assetList = [];
+        try {
+            var adata = await api.get('assets?size=50');
+            assetList = adata.items || [];
+            var asel = byId('assetId');
+            assetList.forEach(function (a) {
+                var opt = document.createElement('option');
+                opt.value = String(a.id);
+                opt.textContent = a.code + ' · ' + a.name + '（' + a.building + '）';
+                opt.dataset.building = a.building;
+                opt.dataset.categoryId = String(a.categoryId);
+                opt.dataset.location = a.location;
+                asel.appendChild(opt);
+            });
+
+            byId('assetId').addEventListener('change', function () {
+                var opt = this.options[this.selectedIndex];
+                if (!opt || !opt.value) return;
+                byId('building').value = opt.dataset.building;
+                byId('categoryId').value = opt.dataset.categoryId;
+                byId('location').value = opt.dataset.location;
+            });
+
+            // 扫码链接：new-ticket.html?asset=AS-0001 → 自动选中该设备并带出信息
+            var wantCode = new URLSearchParams(window.location.search).get('asset');
+            if (wantCode) {
+                var hit = assetList.find(function (a) { return a.code === wantCode; });
+                if (hit) {
+                    byId('assetId').value = String(hit.id);
+                    byId('building').value = hit.building;
+                    byId('categoryId').value = String(hit.categoryId);
+                    byId('location').value = hit.location;
+                }
+            }
+        } catch (err) {
+            showError('资产加载失败：' + err.message);
+        }
+
         byId('ticketForm').addEventListener('submit', async function (ev) {
             ev.preventDefault();
             byId('formError').hidden = true;
@@ -47,6 +85,7 @@
             var categoryId = byId('categoryId').value;
             var location = byId('location').value.trim();
             var building = byId('building').value;
+            var assetId = byId('assetId').value;
             var priority = byId('priority').value;
 
             if (!title) { showError('请填写标题'); return; }
@@ -61,7 +100,8 @@
             try {
                 var created = await api.postForm('tickets', {
                     title: title, description: description,
-                    categoryId: categoryId, location: location, building: building, priority: priority
+                    categoryId: categoryId, location: location, building: building,
+                    assetId: assetId, priority: priority
                 });
                 window.location.href = 'ticket.html?id=' + encodeURIComponent(created.id);
             } catch (err) {

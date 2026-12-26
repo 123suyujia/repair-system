@@ -180,3 +180,8 @@ textarea:focus, select.input:focus { outline: none; border-color: var(--brand); 
 .demo-item:hover { border-color: var(--brand); background: var(--brand-soft); }
 .demo-role { color: var(--muted); flex: none; margin-right: 8px; }
 .demo-cred { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* ---- v1.2.0 资产台账 / 二维码 ---- */
+#qrcode { margin-top: 10px; }
+#qrcode img, #qrcode canvas { max-width: 170px; }
+#assetHint { margin: 0 0 4px; color: var(--brand); font-weight: 600; }

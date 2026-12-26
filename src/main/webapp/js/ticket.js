@@ -25,6 +25,16 @@
         text('dCategory', t.categoryName);
         text('dLocation', t.location);
         text('dBuilding', t.building);
+        if (t.assetId) {
+            var da = byId('dAsset');
+            da.textContent = '';
+            var al = document.createElement('a');
+            al.href = 'asset.html?id=' + encodeURIComponent(t.assetId);
+            al.textContent = (t.assetCode || '') + ' ' + (t.assetName || '');
+            da.appendChild(al);
+        } else {
+            text('dAsset', '—');
+        }
         text('dPriority', priorityText(t.priority));
         text('dReporter', t.reporterName);
         text('dAssignee', t.assigneeName);

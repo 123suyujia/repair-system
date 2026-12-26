@@ -1,11 +1,13 @@
 -- ============================================================
 -- 智慧校园公共设施报修与工单协同平台 · 演示种子数据（D1）
--- 5 个账号（密码在 SQL 中以 PBKDF2 散列存储，不是明文）：
+-- 7 个账号（5 个原演示账号 + 2 个宿管；密码在 SQL 中以 PBKDF2 散列存储，不是明文）：
 --   admin / admin123         → 管理员 后勤管理员
 --   tech01 / tech123         → 维修工 王师傅
 --   tech02 / tech123         → 维修工 李师傅
 --   20260001 / demo123       → 学生 张三
 --   20260002 / demo456       → 学生 李四
+--   dorm01 / dorm123         → 宿管 3号宿舍楼
+--   dorm02 / dorm123         → 宿管 5号宿舍楼
 -- 10 张工单覆盖 6 种状态，供页面和接口联调用。时间都相对 NOW()，随时可重新执行。
 -- 用法：mysql -uroot -p repair_system < db/seed.sql
 -- ============================================================
@@ -20,12 +22,14 @@ TRUNCATE TABLE category;
 TRUNCATE TABLE app_user;
 SET FOREIGN_KEY_CHECKS = 1;
 
-INSERT INTO app_user (id, username, password_hash, display_name, role, phone, enabled) VALUES
-(1, 'admin',    'pbkdf2_sha256$120000$96c7RbdsyDSV3YuEnTvAmA==$6qWnFBYMEREow5gZtv4yihXceGam7glTDumfLGxlWh0=', '后勤管理员', 'ADMIN',      '13800000001', 1),
-(2, 'tech01',   'pbkdf2_sha256$120000$BOK2fouOIIW6WGKX4xrixw==$/O9ISbmODyKv/SHL0mYlRwKpb/Bl4VT3TUkN8PWIXdg=',  '王师傅',     'TECHNICIAN', '13800000002', 1),
-(3, 'tech02',   'pbkdf2_sha256$120000$BOK2fouOIIW6WGKX4xrixw==$/O9ISbmODyKv/SHL0mYlRwKpb/Bl4VT3TUkN8PWIXdg=',  '李师傅',     'TECHNICIAN', '13800000003', 1),
-(4, '20260001', 'pbkdf2_sha256$120000$ffs4nfsGPlWhwQOFcaf6Lg==$b1m4X/IWOhwlv9GtTNXkXVG94FEBylvNULn6HsFMYEc=',  '张三',       'STUDENT',    '13800000004', 1),
-(5, '20260002', 'pbkdf2_sha256$120000$cAevlV8i/ooaKKSUAbUVLw==$vMtFDXsjQHdT4Sb/VuZ7Xt9M760PakmS/r8KiWKYbno=',  '李四',       'STUDENT',    '13800000005', 1);
+INSERT INTO app_user (id, username, password_hash, display_name, role, phone, enabled, building) VALUES
+(1, 'admin',    'pbkdf2_sha256$120000$96c7RbdsyDSV3YuEnTvAmA==$6qWnFBYMEREow5gZtv4yihXceGam7glTDumfLGxlWh0=', '后勤管理员', 'ADMIN',      '13800000001', 1, NULL),
+(2, 'tech01',   'pbkdf2_sha256$120000$BOK2fouOIIW6WGKX4xrixw==$/O9ISbmODyKv/SHL0mYlRwKpb/Bl4VT3TUkN8PWIXdg=',  '王师傅',     'TECHNICIAN', '13800000002', 1, NULL),
+(3, 'tech02',   'pbkdf2_sha256$120000$BOK2fouOIIW6WGKX4xrixw==$/O9ISbmODyKv/SHL0mYlRwKpb/Bl4VT3TUkN8PWIXdg=',  '李师傅',     'TECHNICIAN', '13800000003', 1, NULL),
+(4, '20260001', 'pbkdf2_sha256$120000$ffs4nfsGPlWhwQOFcaf6Lg==$b1m4X/IWOhwlv9GtTNXkXVG94FEBylvNULn6HsFMYEc=',  '张三',       'STUDENT',    '13800000004', 1, NULL),
+(5, '20260002', 'pbkdf2_sha256$120000$cAevlV8i/ooaKKSUAbUVLw==$vMtFDXsjQHdT4Sb/VuZ7Xt9M760PakmS/r8KiWKYbno=',  '李四',       'STUDENT',    '13800000005', 1, NULL),
+(6, 'dorm01', 'pbkdf2_sha256$120000$BJ4JdBmQTtuAjv8iQGBdjg==$fTGJw0PS10bm1/hbk4u97dvis0a0l4zXcp38KjMH85w=', '3号宿舍楼宿管', 'DORM_MANAGER', NULL, 1, '3号宿舍楼'),
+(7, 'dorm02', 'pbkdf2_sha256$120000$BJ4JdBmQTtuAjv8iQGBdjg==$fTGJw0PS10bm1/hbk4u97dvis0a0l4zXcp38KjMH85w=', '5号宿舍楼宿管', 'DORM_MANAGER', NULL, 1, '5号宿舍楼');
 
 INSERT INTO category (id, name, sort, active) VALUES
 (1, '水电维修', 1, 1),
@@ -111,6 +115,21 @@ VALUES
  1, '二食堂门口', 5, NULL, 'LOW', 'CANCELLED', 1,
  DATE_ADD(DATE_SUB(NOW(), INTERVAL 5 DAY), INTERVAL 72 HOUR), NULL, NULL, NULL, NULL, NULL, NULL,
  DATE_SUB(NOW(), INTERVAL 5 DAY));
+
+-- v1.1.0 楼栋回填（宿管数据范围；按 location 映射到 10 个楼栋/区域）
+UPDATE ticket SET building = CASE location
+  WHEN '图书馆 2F 东侧卫生间' THEN '图书馆'
+  WHEN '教学楼A 305' THEN '教学楼A'
+  WHEN '3号宿舍楼 1F 洗衣房' THEN '3号宿舍楼'
+  WHEN '体育馆' THEN '体育馆'
+  WHEN '科技楼 402' THEN '科技楼'
+  WHEN '一教楼 201' THEN '一教楼'
+  WHEN '5号宿舍楼 412' THEN '5号宿舍楼'
+  WHEN '实验楼 B1 机房' THEN '实验楼'
+  WHEN '东门北侧路灯' THEN '东门'
+  WHEN '二食堂门口' THEN '二食堂'
+  ELSE '其他' END
+WHERE building = '';
 
 -- 时间线：每张单的流转记录（与上面状态一致）
 INSERT INTO ticket_event (ticket_id, actor_id, action, from_status, to_status, note, created_at) VALUES

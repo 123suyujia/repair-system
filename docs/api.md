@@ -269,3 +269,14 @@ ACCEPTED / COMPLETED → 报修人；CLOSED / REJECTED → 维修工；CANCELLED
 `$CATALINA_BASE/logs/repair-operations.log`：
 `时间 | IP | 方法 | URI | 状态码 | 耗时 | 用户 | User-Agent`。不记录请求体（避免密码入日志）。
 
+
+## v1.1.0 宿管楼栋 + 操作日志
+
+- 新角色 **DORM_MANAGER**（宿管，只读）；登录/current 的 SessionUser 新增 `building` 字段
+- `TicketView` 新增 `building`（新建报修必填：`building` 表单字段，取值来自 `/api/buildings`）
+- 宿管 `GET /api/tickets`、`/api/stats/overview` 只返回 `building = 自己楼栋` 的数据；详情跨楼栋 403；
+  `allowedActions` 为空；`POST /transitions` 403；`/api/users`、`/api/users/technicians`、`/api/tickets/export`、`/api/audit-logs` 均 403
+- `GET /api/buildings`（登录可见）→ `["图书馆","教学楼A","3号宿舍楼",…]`（11 个，含"其他"）
+- `GET /api/audit-logs?keyword=&page=&size=`（仅 ADMIN）→ 读 `repair-operations.log`：
+  `{items:[{time,ip,method,uri,status,ms,user,ua}],page,size,total,totalPages}`（新的在前，size≤200，默认 50）
+- 页面：`audit.html`（管理员操作日志）；宿管登录后进入 `admin.html`（标题「楼栋看板 · 3号宿舍楼」）

@@ -113,7 +113,7 @@ def main():
     # ---------- mass assignment：提交 status/version/reporterId 被忽略 ----------
     st, b, _, _ = c.call("POST", "/api/tickets", {
         "title": "D7安全测试：mass assignment", "description": "x", "categoryId": "1",
-        "location": "D7安全测试点", "priority": "NORMAL",
+        "location": "D7安全测试点", "building": "其他", "priority": "NORMAL",
         "status": "CLOSED", "version": "999", "reporterId": "1", "rating": "5", "assigneeId": "2"})
     check("mass assignment 被忽略：仍 PENDING/version0/报修人自己",
           st == 201 and b["data"]["status"] == "PENDING" and b["data"]["version"] == 0
@@ -125,7 +125,7 @@ def main():
     xss_desc = "<img src=x onerror=\"window.__xss2=1\">"
     st, b, _, _ = c.call("POST", "/api/tickets", {
         "title": xss_title, "description": xss_desc, "categoryId": "1",
-        "location": "D7安全测试点", "priority": "NORMAL"})
+        "location": "D7安全测试点", "building": "其他", "priority": "NORMAL"})
     check("XSS 字符串作为数据保存（201，不报错）", st == 201 and b["data"]["title"] == xss_title, (st, b.get("data", {}).get("title")))
     xss_tid = b["data"]["id"]
     st, b, _, _ = c.call("GET", "/api/tickets/%s" % xss_tid)

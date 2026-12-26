@@ -96,6 +96,7 @@ public class TicketServlet extends BaseServlet {
                 req.getParameter("description"),
                 req.getParameter("categoryId"),
                 req.getParameter("location"),
+                req.getParameter("building"),
                 req.getParameter("priority"));
         resp.setHeader("Location", req.getContextPath() + "/api/tickets/" + created.id());
         Json.send(resp, 201, "SUCCESS", "报修提交成功", created.toJson());

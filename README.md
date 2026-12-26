@@ -6,21 +6,22 @@
 ![Servlet](https://img.shields.io/badge/Servlet-6.0-blue)
 ![MySQL](https://img.shields.io/badge/MySQL-9.6-4479A1)
 ![Maven](https://img.shields.io/badge/Maven-3.9-C71A36)
-![Tests](https://img.shields.io/badge/tests-202%20passing-brightgreen)
-![Version](https://img.shields.io/badge/version-v1.0.2-blue)
+![Tests](https://img.shields.io/badge/tests-235%20passing-brightgreen)
+![Version](https://img.shields.io/badge/version-v1.1.0-blue)
 
 ![登录页](docs/screenshots/01-login.png)
 
 ## 这是什么
 
 一个**不依赖任何框架**的校园报修与工单协同系统：学生提交报修 → 管理员派单 → 维修工接单/完工 →
-报修人验收（可评分或驳回返工）。三种角色、六种状态、八个动作，全程可追溯（时间线 + 站内通知）。
+报修人验收（可评分或驳回返工）。四种角色、六种状态、八个动作，全程可追溯（时间线 + 站内通知）。
 
 | 角色 | 能做什么 |
 |---|---|
 | STUDENT 学生 / 报修人 | 提交报修、看自己的单、上传报修照片、确认关闭（1–5 星+评价）、驳回返工、撤销未派单的报修 |
 | TECHNICIAN 维修工 | 看派给自己的任务、接单、填处理说明 + 上传完工照片、完工 |
-| ADMIN 后勤管理员 | 派单 / 改派（看维修工在办数）、看全部工单、看板（KPI / 分类 / 高频故障）、用户列表、分类、通知 |
+| ADMIN 后勤管理员 | 派单 / 改派（看维修工在办数）、看全部工单、看板（KPI / 分类 / 高频故障）、用户列表、分类、通知、操作日志、CSV 导出 |
+| DORM_MANAGER 宿管 | **只看自己楼栋**的工单 / 看板（只读，不能流转、不能看用户/导出/审计） |
 
 **状态机**：`PENDING → ASSIGNED → IN_PROGRESS → COMPLETED → CLOSED`（另 `CANCELLED`）  
 **SLA**：URGENT 4h / HIGH 24h / NORMAL 48h / LOW 72h → `due_at`；超时 = `due_at < now` 且未关闭/取消  
@@ -36,8 +37,10 @@
 - **照片**：BEFORE 报修照片（报修人）/ AFTER 完工照片（被派维修工），≤5MB、同类≤5 张、带权限下载。
 - **通知中心**：未读 / 已读 / 全部已读，顶部 🔔 未读数（登录后所有页面都有）。
 - **不引框架/CDN**：Jakarta Servlet 6 + 手写 JDBC DAO + 原生 HTML/CSS/JS；PBKDF2 密码。
-- **可测**：14 个 JUnit + 188 个接口断言（202 全绿），并有 OpenAPI 3.0.3 规格和测试报告。
+- **可测**：14 个 JUnit + 221 个接口断言（235 全绿），并有 OpenAPI 3.0.3 规格和测试报告。
 - **多学生规模**：Tomcat JDBC 连接池（maxActive 20）+ 3 个复合索引；30 个不同学生同时提交 30/30 成功、单号唯一。
+- **宿管楼栋隔离**：DORM_MANAGER 只读、只看 `ticket.building = 自己的 building`；管理员仍全量；`/api/buildings` 楼栋下拉。
+- **管理员操作日志**：`/api/audit-logs` + `audit.html`（keyword/分页）读 `repair-operations.log`。
 - **可运营**：操作日志 Filter（R-23）写 `$CATALINA_BASE/logs/repair-operations.log`；管理员 CSV 导出（跟随筛选）。
 
 | 学生「我的报修」 | 管理员看板 |
@@ -91,6 +94,8 @@ GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES,INDEX,ALTER,CREATE,DROP ON repair_s
 ```bash
 mysql -uroot -p < db/init.sql
 mysql -uroot -p repair_system < db/seed.sql
+# 已有旧库升级 v1.1.0（加 building 列 / DORM_MANAGER / 回填）
+mysql -uroot -p repair_system < db/migrations/v1.1.0.sql
 ```
 
 ### 2. 环境变量（Tomcat 的 `bin/setenv.sh`）
@@ -123,6 +128,8 @@ cp target/repair-system.war ~/apps/apache-tomcat-10.1.62/webapps/
 | tech02 | tech123 | TECHNICIAN | 李师傅 |
 | 20260001 | demo123 | STUDENT | 张三 |
 | 20260002 | demo456 | STUDENT | 李四 |
+| dorm01 | dorm123 | DORM_MANAGER | 3号宿舍楼宿管 |
+| dorm02 | dorm123 | DORM_MANAGER | 5号宿舍楼宿管 |
 
 ### 5. 页面
 
@@ -135,6 +142,7 @@ cp target/repair-system.war ~/apps/apache-tomcat-10.1.62/webapps/
 | `technician.html` | 维修工「我的任务」 |
 | `admin.html` | 管理看板 + 全部工单 |
 | `notifications.html` | 通知中心（🔔 未读数） |
+| `audit.html` | 操作日志（仅管理员；keyword 搜索/分页） |
 
 > 走一遍完整流程可见 [docs/demo-script.md](docs/demo-script.md)（5–8 分钟演示脚本，含话术与 curl 例子）。
 
@@ -148,7 +156,7 @@ mysql -uroot -p repair_system < db/seed.sql     # 冒烟会写测试数据，跑
 
 - **JUnit 14**：`TicketStateMachineTest`（48 种 from×action 全枚举）· `JsonTest` · `PasswordTest`
 - **接口冒烟 176**：认证 22 / 报修单 26 / 状态机 46（含并发接单 1 成功 1 409）/ 看板 40 / 照片 17 / 安全 25
-- **合计 202 个断言全绿**；浏览器 E2E：管理员派单 → 维修工接单/完工 → 学生 5 星确认 → 通知已读
+- **合计 235 个断言全绿**；浏览器 E2E：管理员派单 → 维修工接单/完工 → 学生 5 星确认 → 通知已读
 - 详见 [docs/test-report.md](docs/test-report.md)；接口规格见 [docs/openapi.yaml](docs/openapi.yaml)（16 paths / 15 schemas）
 
 ## 目录
@@ -196,6 +204,7 @@ repair-system/
 | **v1.0.0** | **README 定稿、Release notes、演示脚本、最终部署** |
 | v1.0.1 | 多学生规模复查：id 型并发安全单号、连接池、复合索引、30 学生并发验证 |
 | v1.0.2 | 对标真实系统的加性补齐：OperationLogFilter（R-23）+ 管理员 CSV 导出（含筛选/转义） |
+| v1.1.0 | 宿管 + 楼栋数据范围（只读）、`/api/buildings`、管理员 `/api/audit-logs` + audit.html |
 
 ## 已知边界
 

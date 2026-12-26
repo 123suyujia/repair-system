@@ -18,13 +18,14 @@ public final class StatsService {
         TicketDao.Scope scope = switch (user.role()) {
             case STUDENT -> TicketDao.Scope.REPORTER;
             case TECHNICIAN -> TicketDao.Scope.ASSIGNEE;
+            case DORM_MANAGER -> TicketDao.Scope.BUILDING;
             case ADMIN -> TicketDao.Scope.ALL;
         };
 
         return Db.inConnection(c -> {
-            StatsDao.Aggregate a = StatsDao.aggregate(c, scope, user.id());
-            List<StatsOverview.CategoryCount> cats = StatsDao.byCategory(c, scope, user.id());
-            List<StatsOverview.Hotspot> hots = StatsDao.highFrequency(c, scope, user.id());
+            StatsDao.Aggregate a = StatsDao.aggregate(c, scope, user.id(), user.building());
+            List<StatsOverview.CategoryCount> cats = StatsDao.byCategory(c, scope, user.id(), user.building());
+            List<StatsOverview.Hotspot> hots = StatsDao.highFrequency(c, scope, user.id(), user.building());
 
             Map<String, Long> byStatus = new LinkedHashMap<>();
             byStatus.put("PENDING", a.pending());

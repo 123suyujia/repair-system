@@ -9,6 +9,7 @@ public record User(long id,
                    String displayName,
                    Role role,
                    String phone,
+                   String building,
                    boolean enabled,
                    LocalDateTime createdAt) {
 }

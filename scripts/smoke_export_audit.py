@@ -83,7 +83,7 @@ def main():
     # CSV 转义：逗号 + 双引号
     evil = '导出测试,带"引号"的标题'
     st, b, _ = stu.call("POST", "/api/tickets", {
-        "title": evil, "description": "x", "categoryId": "1", "location": "导出测试点", "priority": "NORMAL"})
+        "title": evil, "description": "x", "categoryId": "1", "location": "导出测试点", "building": "其他", "priority": "NORMAL"})
     new_id = json.loads(b)["data"]["id"] if st == 201 else None
     st, raw4, _ = admin.call("GET", "/api/tickets/export")
     rows4 = parse_csv(raw4)

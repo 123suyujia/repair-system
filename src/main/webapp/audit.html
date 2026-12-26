@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>操作日志 · 智慧校园报修平台</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-mark" aria-hidden="true">报</div>
+        <div><h1>智慧校园公共设施报修平台</h1></div>
+    </div>
+    <div class="userbox">
+        <span id="who">…</span>
+        <span id="roleBadge" class="badge">…</span>
+        <button id="logoutButton" class="btn btn-ghost" type="button">退出登录</button>
+    </div>
+</header>
+<main class="page">
+    <a class="link-back" href="admin.html">← 返回管理看板</a>
+    <div class="page-head">
+        <div>
+            <h1>操作日志</h1>
+            <p class="muted">管理员专属 · 访问 / 操作留痕（repair-operations.log）</p>
+        </div>
+    </div>
+
+    <section class="card">
+        <div class="toolbar">
+            <input id="keywordInput" type="search" placeholder="搜索 URI / 用户 / IP" aria-label="搜索">
+            <button id="searchButton" class="btn btn-outline btn-sm" type="button">搜索</button>
+        </div>
+        <p id="listMessage" class="muted">加载中…</p>
+        <div id="listEmpty" class="empty" hidden>没有符合条件的日志</div>
+        <table id="logTable" class="ticket-table" hidden>
+            <thead>
+            <tr><th>时间</th><th>IP</th><th>方法</th><th>URI</th><th>状态码</th><th>耗时</th><th>用户</th><th>UA</th></tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+        </table>
+        <div class="pager">
+            <span id="pageInfo"></span>
+            <button id="prevButton" class="btn btn-outline btn-sm" type="button">上一页</button>
+            <button id="nextButton" class="btn btn-outline btn-sm" type="button">下一页</button>
+        </div>
+    </section>
+</main>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/audit.js"></script>
+</body>
+</html>

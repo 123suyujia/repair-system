@@ -187,6 +187,7 @@ paths:
                 description: {type: string, maxLength: 2000}
                 categoryId: {type: integer}
                 location: {type: string, maxLength: 120}
+                building: {type: string, description: 楼栋/区域（取值来自 /api/buildings，必填）}
                 priority: {type: string, enum: [LOW, NORMAL, HIGH, URGENT], default: NORMAL}
       responses:
         '201':
@@ -401,6 +402,46 @@ paths:
               schema: {$ref: '#/components/schemas/Envelope'}
         '401': {$ref: '#/components/responses/Unauthorized'}
 
+  /api/buildings:
+    get:
+      tags: [用户与分类]
+      summary: 楼栋 / 区域列表（登录可见；新建报修下拉用）
+      responses:
+        '200':
+          description: 楼栋名数组
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {type: array, items: {type: string}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /api/audit-logs:
+    get:
+      tags: [看板]
+      summary: 操作日志查询（仅 ADMIN；读 repair-operations.log）
+      parameters:
+        - {name: keyword, in: query, schema: {type: string}}
+        - {name: page, in: query, schema: {type: integer, default: 1}}
+        - {name: size, in: query, schema: {type: integer, default: 50, maximum: 200}}
+      responses:
+        '200':
+          description: 操作日志分页（新的在前）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/AuditLogPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
 components:
   securitySchemes:
     sessionCookie:
@@ -467,7 +508,8 @@ components:
         id: {type: integer, format: int64}
         username: {type: string}
         displayName: {type: string}
-        role: {type: string, enum: [STUDENT, TECHNICIAN, ADMIN]}
+        role: {type: string, enum: [STUDENT, TECHNICIAN, ADMIN, DORM_MANAGER]}
+        building: {type: string, nullable: true, description: 宿管管辖楼栋}
 
     UserView:
       type: object
@@ -476,9 +518,10 @@ components:
         id: {type: integer, format: int64}
         username: {type: string}
         displayName: {type: string}
-        role: {type: string, enum: [STUDENT, TECHNICIAN, ADMIN]}
+        role: {type: string, enum: [STUDENT, TECHNICIAN, ADMIN, DORM_MANAGER]}
         phone: {type: string, nullable: true}
         enabled: {type: boolean}
+        building: {type: string, nullable: true}
 
     TechnicianLoadView:
       type: object
@@ -500,8 +543,8 @@ components:
 
     Ticket:
       type: object
-      required: [id, ticketNo, title, description, categoryId, categoryName, location, reporterId, reporterName,
-                 priority, status, version, dueAt, createdAt, updatedAt, overdue]
+      required: [id, ticketNo, title, description, categoryId, categoryName, location, building,
+                 reporterId, reporterName, priority, status, version, dueAt, createdAt, updatedAt, overdue]
       properties:
         id: {type: integer, format: int64}
         ticketNo: {type: string, example: R20261226-0001}
@@ -510,6 +553,7 @@ components:
         categoryId: {type: integer}
         categoryName: {type: string}
         location: {type: string}
+        building: {type: string, description: 楼栋/区域（宿管数据范围）}
         reporterId: {type: integer, format: int64}
         reporterName: {type: string}
         assigneeId: {type: integer, format: int64, nullable: true}
@@ -643,6 +687,29 @@ components:
               categoryName: {type: string}
               count: {type: integer}
               latestTicketId: {type: integer, format: int64, nullable: true}
+
+    AuditLogPage:
+      type: object
+      required: [items, page, size, total, totalPages]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/AuditLogItem'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+        totalPages: {type: integer}
+
+    AuditLogItem:
+      type: object
+      required: [time, ip, method, uri, status, ms, user, ua]
+      properties:
+        time: {type: string}
+        ip: {type: string}
+        method: {type: string}
+        uri: {type: string}
+        status: {type: integer, nullable: true}
+        ms: {type: integer, nullable: true}
+        user: {type: string}
+        ua: {type: string}
 
 security:
   - sessionCookie: []

@@ -82,3 +82,13 @@
 - 每次流转以 `WHERE id=? AND status=? AND version=?` 做条件更新；0 行 → 409 `CONFLICT`。
 - 同一事务内写 `ticket_event`（from→to）和 `notification`。
 - 另有 D4 起写入的通知类型：SUBMITTED、ASSIGNED、REASSIGNED、ACCEPTED、COMPLETED、CLOSED、REJECTED、CANCELLED。
+
+## v1.1.0 宿管楼栋字段
+
+- `app_user.building VARCHAR(40) NULL` —— 宿管管辖的楼栋（仅 DORM_MANAGER 有值）
+- `app_user.role` ENUM 增加 `DORM_MANAGER`（宿管，只读）
+- `ticket.building VARCHAR(40) NOT NULL DEFAULT ''` —— 工单所属楼栋/区域；新建报修必选
+- 索引 `idx_ticket_building_created (building, created_at)` —— 宿管「本楼栋列表」按时间排序
+- 楼栋枚举（BuildingService，一处维护）：图书馆 / 教学楼A / 3号宿舍楼 / 体育馆 / 科技楼 /
+  一教楼 / 5号宿舍楼 / 实验楼 / 东门 / 二食堂 / 其他
+- 迁移：`db/migrations/v1.1.0.sql`（ALTER + 回填 + 2 个宿管账号 `dorm01`/`dorm02`，密码 dorm123）

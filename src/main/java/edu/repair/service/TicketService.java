@@ -37,7 +37,8 @@ public final class TicketService {
     // ---------- 创建 ----------
 
     public static TicketView create(SessionUser user, String title, String description,
-                                    String categoryIdParam, String location, String priorityParam) {
+                                    String categoryIdParam, String location, String buildingParam,
+                                    String priorityParam) {
         String t = title == null ? "" : title.trim();
         String d = description == null ? "" : description.trim();
         String loc = location == null ? "" : location.trim();
@@ -48,6 +49,10 @@ public final class TicketService {
         if (d.length() > 2000) throw ApiException.badRequest("描述最多 2000 字");
         if (loc.isEmpty()) throw ApiException.badRequest("地点不能为空");
         if (loc.length() > 120) throw ApiException.badRequest("地点最多 120 字");
+
+        String bld = buildingParam == null ? "" : buildingParam.trim();
+        if (bld.isEmpty()) throw ApiException.badRequest("楼栋不能为空");
+        if (!BuildingService.isValid(bld)) throw ApiException.badRequest("楼栋不合法");
 
         int categoryId;
         try {
@@ -70,11 +75,11 @@ public final class TicketService {
         final int catId = categoryId;
         final TicketPriority pri = priority;
 
-        return createOnce(user, t, d, catId, loc, pri);
+        return createOnce(user, t, d, catId, loc, bld, pri);
     }
 
     private static TicketView createOnce(SessionUser user, String t, String d, int catId,
-                                         String loc, TicketPriority pri) {
+                                         String loc, String building, TicketPriority pri) {
         return Db.inTransaction(c -> {
             Category category = CategoryDao.findById(c, catId);
             if (category == null || !category.active()) {
@@ -87,7 +92,7 @@ public final class TicketService {
             // 并发安全：先用唯一临时串插入拿自增 id，再用 id 生成正式单号（R<日期>-<id 补零>）。
             // 以前用 SELECT MAX(当天单号)+1，多个学生同时提交会撞唯一键 → 500。
             String tempNo = "TMP-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-            long id = TicketDao.insert(c, tempNo, t, d, catId, loc, user.id(),
+            long id = TicketDao.insert(c, tempNo, t, d, catId, loc, building, user.id(),
                     pri.name(), TicketStatus.PENDING.name(), 0, dueAt);
             String ticketNo = TicketNo.format(now.toLocalDate(), (int) id);
             TicketDao.updateTicketNo(c, id, ticketNo);
@@ -119,6 +124,7 @@ public final class TicketService {
         TicketDao.Scope scope = switch (user.role()) {
             case STUDENT -> TicketDao.Scope.REPORTER;
             case TECHNICIAN -> TicketDao.Scope.ASSIGNEE;
+            case DORM_MANAGER -> TicketDao.Scope.BUILDING;
             case ADMIN -> TicketDao.Scope.ALL;
         };
 
@@ -132,9 +138,9 @@ public final class TicketService {
         final int offset = (page - 1) * size;
         final int lim = size;
 
-        long total = Db.inConnection(c -> TicketDao.count(c, scope, user.id(), st, cat, k, od));
+        long total = Db.inConnection(c -> TicketDao.count(c, scope, user.id(), user.building(), st, cat, k, od));
         List<TicketView> items = Db.inConnection(c ->
-                TicketDao.findPage(c, scope, user.id(), st, cat, k, od, offset, lim));
+                TicketDao.findPage(c, scope, user.id(), user.building(), st, cat, k, od, offset, lim));
 
         return new PageResult(items, page, size, total);
     }
@@ -163,6 +169,12 @@ public final class TicketService {
     /** 谁能看这张单：管理员全部；学生仅自己的；维修工仅派给自己的。 */
     public static void checkCanView(SessionUser user, TicketView t) {
         if (user.role() == Role.ADMIN) {
+            return;
+        }
+        if (user.role() == Role.DORM_MANAGER) {
+            if (user.building() == null || !user.building().equals(t.building())) {
+                throw ApiException.forbidden("只能查看本楼栋的工单");
+            }
             return;
         }
         if (user.role() == Role.STUDENT) {
@@ -195,15 +207,16 @@ public final class TicketService {
         final String k = kw;
         final Boolean od = overdue;
         List<TicketView> items = Db.inConnection(c ->
-                TicketDao.findPage(c, TicketDao.Scope.ALL, 0L, st, cat, k, od, 0, 10000));
+                TicketDao.findPage(c, TicketDao.Scope.ALL, 0L, null, st, cat, k, od, 0, 10000));
 
         StringBuilder sb = new StringBuilder();
-        sb.append("单号,标题,分类,地点,优先级,状态,报修人,维修工,报修时间,期望完成,完工时间,关闭时间,是否超时,评分,评价\r\n");
+        sb.append("单号,标题,分类,地点,楼栋,优先级,状态,报修人,维修工,报修时间,期望完成,完工时间,关闭时间,是否超时,评分,评价\r\n");
         for (TicketView t : items) {
             sb.append(csv(t.ticketNo())).append(',')
               .append(csv(t.title())).append(',')
               .append(csv(t.categoryName())).append(',')
               .append(csv(t.location())).append(',')
+              .append(csv(t.building())).append(',')
               .append(csv(t.priority())).append(',')
               .append(csv(t.status())).append(',')
               .append(csv(t.reporterName())).append(',')

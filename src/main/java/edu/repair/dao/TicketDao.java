@@ -18,11 +18,11 @@ public final class TicketDao {
     private TicketDao() {}
 
     /** 列表的可见范围：ALL=管理员；REPORTER=学生只看自己的；ASSIGNEE=维修工只看派给自己的。 */
-    public enum Scope { ALL, REPORTER, ASSIGNEE }
+    public enum Scope { ALL, REPORTER, ASSIGNEE, BUILDING }
 
     private static final String SELECT_COLS =
             "t.id, t.ticket_no, t.title, t.description, t.category_id, c.name AS category_name, "
-          + "t.location, t.reporter_id, r.display_name AS reporter_name, "
+          + "t.location, t.building, t.reporter_id, r.display_name AS reporter_name, "
           + "t.assignee_id, a.display_name AS assignee_name, "
           + "t.priority, t.status, t.version, t.due_at, t.accepted_at, t.completed_at, t.closed_at, "
           + "t.completion_note, t.rating, t.rating_comment, t.created_at, t.updated_at ";
@@ -43,11 +43,11 @@ public final class TicketDao {
         }
     }
 
-    public static long count(Connection c, Scope scope, long userId, TicketStatus status,
+    public static long count(Connection c, Scope scope, long userId, String building, TicketStatus status,
                              Integer categoryId, String keyword, Boolean overdue) throws SQLException {
         StringBuilder sql = new StringBuilder("SELECT COUNT(*) " + FROM_JOIN);
         List<Object> args = new ArrayList<>();
-        appendWhere(sql, args, scope, userId, status, categoryId, keyword, overdue);
+        appendWhere(sql, args, scope, userId, building, status, categoryId, keyword, overdue);
         try (PreparedStatement ps = c.prepareStatement(sql.toString())) {
             bind(ps, args);
             try (ResultSet rs = ps.executeQuery()) {
@@ -57,12 +57,12 @@ public final class TicketDao {
         }
     }
 
-    public static List<TicketView> findPage(Connection c, Scope scope, long userId, TicketStatus status,
-                                            Integer categoryId, String keyword, Boolean overdue,
-                                            int offset, int limit) throws SQLException {
+    public static List<TicketView> findPage(Connection c, Scope scope, long userId, String building,
+                                            TicketStatus status, Integer categoryId, String keyword,
+                                            Boolean overdue, int offset, int limit) throws SQLException {
         StringBuilder sql = new StringBuilder("SELECT " + SELECT_COLS + FROM_JOIN);
         List<Object> args = new ArrayList<>();
-        appendWhere(sql, args, scope, userId, status, categoryId, keyword, overdue);
+        appendWhere(sql, args, scope, userId, building, status, categoryId, keyword, overdue);
         sql.append(" ORDER BY t.created_at DESC, t.id DESC LIMIT ? OFFSET ?");
         args.add(limit);
         args.add(offset);
@@ -79,7 +79,7 @@ public final class TicketDao {
         return out;
     }
 
-    private static void appendWhere(StringBuilder sql, List<Object> args, Scope scope, long userId,
+    private static void appendWhere(StringBuilder sql, List<Object> args, Scope scope, long userId, String building,
                                     TicketStatus status, Integer categoryId, String keyword, Boolean overdue) {
         sql.append(" WHERE 1=1");
         if (scope == Scope.REPORTER) {
@@ -88,6 +88,9 @@ public final class TicketDao {
         } else if (scope == Scope.ASSIGNEE) {
             sql.append(" AND t.assignee_id = ?");
             args.add(userId);
+        } else if (scope == Scope.BUILDING) {
+            sql.append(" AND t.building = ?");
+            args.add(building);
         }
         if (status != null) {
             sql.append(" AND t.status = ?");
@@ -125,23 +128,25 @@ public final class TicketDao {
      * @return 新工单 id
      */
     public static long insert(Connection c, String ticketNo, String title, String description,
-                              int categoryId, String location, long reporterId, String priority,
-                              String status, int version, LocalDateTime dueAt) throws SQLException {
+                              int categoryId, String location, String building, long reporterId,
+                              String priority, String status, int version, LocalDateTime dueAt)
+            throws SQLException {
         String sql = "INSERT INTO ticket "
-                + "(ticket_no, title, description, category_id, location, reporter_id, assignee_id, "
+                + "(ticket_no, title, description, category_id, location, building, reporter_id, assignee_id, "
                 + " priority, status, version, due_at, created_at, updated_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NOW(), NOW())";
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NOW(), NOW())";
         try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, ticketNo);
             ps.setString(2, title);
             ps.setString(3, description);
             ps.setInt(4, categoryId);
             ps.setString(5, location);
-            ps.setLong(6, reporterId);
-            ps.setString(7, priority);
-            ps.setString(8, status);
-            ps.setInt(9, version);
-            ps.setObject(10, dueAt);
+            ps.setString(6, building);
+            ps.setLong(7, reporterId);
+            ps.setString(8, priority);
+            ps.setString(9, status);
+            ps.setInt(10, version);
+            ps.setObject(11, dueAt);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -248,6 +253,7 @@ public final class TicketDao {
                 rs.getInt("category_id"),
                 rs.getString("category_name"),
                 rs.getString("location"),
+                rs.getString("building"),
                 rs.getLong("reporter_id"),
                 rs.getString("reporter_name"),
                 assigneeId,

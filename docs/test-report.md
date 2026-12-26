@@ -1,6 +1,6 @@
 # 测试报告（Test Report）
 
-- 日期：2026-12-26（D7；v1.0.2 补测）· 版本 v1.0.2
+- 日期：2026-12-26（D7；v1.0.2/v1.1.0 补测）· 版本 v1.1.0
 - 环境：macOS 15.5 arm64 · Temurin JDK 17 · Apache Tomcat 10.1.62 · MySQL 9.6 · Maven 3.9.16
 - 数据：每轮测试前 `mysql < db/seed.sql`（10 单 / 27 事件 / 0 通知），测试后再次 seed 恢复
 - 入口：`mvn test` ＋ `scripts/run_all_smoke.sh`
@@ -19,7 +19,8 @@
 | 照片附件 | `python3 scripts/smoke_photos.py` | 17 | ✅ 17/17 |
 | 安全（SQLi/XSS/越权） | `python3 scripts/smoke_security.py` | 25 | ✅ 25/25 |
 | 导出 + 操作日志（v1.0.2） | `python3 scripts/smoke_export_audit.py` | 12 | ✅ 12/12 |
-| **合计** | | **202 个断言** | ✅ 全绿 |
+| 宿管楼栋 + 审计查询（v1.1.0） | `python3 scripts/smoke_dorm_audit.py` | 33 | ✅ 33/33 |
+| **合计** | | **235 个断言** | ✅ 全绿 |
 
 另外做了浏览器端到端（无头 Chrome）：学生注册报修→管理员派单→维修工接单/完工→学生 5 星确认→通知已读；
 5 步进度条 / 照片上传缩略图 / 手机 390×844 响应式 / XSS 文本化（`window.__xss === undefined`）均通过。
@@ -142,7 +143,7 @@ mysql -uroot -p repair_system < db/seed.sql
 | R-07 派单 / 改派 | S2/S3/S13 | R-20 分类 / 维修工列表 | T2 · D6 |
 | R-08 接单 | S4/S5/S6 | R-21 照片 | P1~P8 |
 | R-09 完工 | S7 | R-22 安全 | SEC1~SEC12 |
-| R-10 确认 + 评分 | S9 | R-23 操作日志 Filter | ✅ v1.0.2 OperationLogFilter + 日志文件验证 |
+| R-10 确认 + 评分 | S9 | R-23 操作日志 Filter | ✅ v1.0.2 OperationLogFilter + 日志文件验证 + v1.1.0 管理员查询页 |
 | R-11 驳回返工 | S11 | R-24 统一响应 | 全部脚本 |
 | R-12 撤单 | S12 | R-25 /api/health | D1 起持续验证 |
 | R-13 409/403/404 | S/ T 全 | | |
@@ -193,3 +194,15 @@ mysql -uroot -p repair_system < db/seed.sql
   验证：表头/行数 == 列表 total、status=PENDING 过滤 2 行、含逗号引号的标题原样还原、学生 403、未登录 401。
 - 管理页面（admin.html）工具栏加了「导出 CSV」按钮，跟随当前筛选条件。
 - 全量复跑：**202 断言全绿**（14 JUnit + 188 接口冒烟：22/26/46/40/17/25/12）。
+
+## 8. v1.1.0 宿管楼栋 + 管理员操作日志（33 个断言）
+
+- 登录返回 `role=DORM_MANAGER` + `building`；`/api/sessions/current` 带 building
+- dorm01 列表只含 3号宿舍楼、dorm02 只含 5号宿舍楼；跨楼栋详情 403
+- 宿管详情 `allowedActions=[]`；REASSIGN / 用户列表 / 维修工负载 / CSV / audit-logs 均 403
+- 宿管看板 scope=DORM_MANAGER、total == 本楼栋 list total、byStatus 合计一致
+- admin 仍全量且能通过 `?role=DORM_MANAGER` 看 2 个宿管（带 building）
+- `GET /api/buildings` 200（含 3号宿舍楼），未登录 401
+- 新建报修：不带 building → 400；building 非法 → 400；带 3号宿舍楼 → 201 且宿管范围 +1（其他宿管不受影响）
+- `/api/audit-logs`：ADMIN 200 + 字段齐全 + keyword 过滤（无匹配 0）；学生/宿管 403、未登录 401、page=0 → 400
+- 全量复跑：**235 断言全绿**（14 JUnit + 221 接口：22/26/46/40/17/25/12/33）

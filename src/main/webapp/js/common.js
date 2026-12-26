@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var ROLE_TEXT = { STUDENT: '学生', TECHNICIAN: '维修工', ADMIN: '管理员' };
+    var ROLE_TEXT = { STUDENT: '学生', TECHNICIAN: '维修工', ADMIN: '管理员', DORM_MANAGER: '宿管' };
     var STATUS_TEXT = {
         PENDING: '待派单', ASSIGNED: '已派单', IN_PROGRESS: '处理中',
         COMPLETED: '待验收', CLOSED: '已关闭', CANCELLED: '已取消'

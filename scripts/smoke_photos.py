@@ -95,7 +95,7 @@ def main():
 
     st, b, _, _ = stu.call("POST", "/api/tickets", {
         "title": "D6测试：照片上传", "description": "照片测试", "categoryId": "1",
-        "location": "D6测试点", "priority": "NORMAL"})
+        "location": "D6测试点", "building": "其他", "priority": "NORMAL"})
     assert st == 201, (st, b)
     tid = b["data"]["id"]
     png = png_1x1()

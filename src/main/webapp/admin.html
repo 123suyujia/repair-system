@@ -21,9 +21,10 @@
 <main class="page">
     <div class="page-head">
         <div>
-            <h1>管理看板</h1>
-            <p class="muted">全部报修 · 数据总览</p>
+            <h1 id="pageTitle">管理看板</h1>
+            <p class="muted" id="pageSub">全部报修 · 数据总览</p>
         </div>
+        <a id="auditLink" class="btn btn-outline btn-sm" href="audit.html">操作日志</a>
     </div>
 
     <section class="kpi-grid" aria-label="KPI">
@@ -48,7 +49,7 @@
     </div>
 
     <section class="card">
-        <h2>全部工单</h2>
+        <h2 id="listTitle">全部工单</h2>
         <div class="toolbar">
             <select id="statusFilter" aria-label="状态筛选">
                 <option value="">全部状态</option>

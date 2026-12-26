@@ -54,7 +54,7 @@ def main():
         data = urllib.parse.urlencode({
             "title": "规模验证：学生%02d 同时提交" % (i + 1),
             "description": "规模验证", "categoryId": "1",
-            "location": "规模验证地点", "priority": "NORMAL"}).encode()
+            "location": "规模验证地点", "building": "其他", "priority": "NORMAL"}).encode()
         try:
             r = clients[i].open(urllib.request.Request(BASE + "/api/tickets", data=data, method="POST"), timeout=40)
             body = json.loads(r.read())

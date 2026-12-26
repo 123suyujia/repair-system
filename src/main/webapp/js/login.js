@@ -24,6 +24,7 @@
             if (me && me.role === 'STUDENT') dest = 'student.html';
             else if (me && me.role === 'TECHNICIAN') dest = 'technician.html';
             else if (me && me.role === 'ADMIN') dest = 'admin.html';
+            else if (me && me.role === 'DORM_MANAGER') dest = 'admin.html';
             window.location.href = dest;
         } catch (err) {
             showError(err.message || '登录失败，请重试');

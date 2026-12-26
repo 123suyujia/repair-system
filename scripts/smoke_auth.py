@@ -108,8 +108,8 @@ def main():
     ac = Client()
     ac.call("POST", "/api/sessions", {"username": "admin", "password": "admin123"})
     st, body, _ = ac.call("GET", "/api/users")
-    check("管理员 GET /api/users → 200（5 人，无 password）",
-          st == 200 and len(body.get("data", [])) == 5 and "password" not in json.dumps(body).lower(), (st, body))
+    check("管理员 GET /api/users → 200（7 人，无 password）",
+          st == 200 and len(body.get("data", [])) == 7 and "password" not in json.dumps(body).lower(), (st, body))
     st, body, _ = ac.call("GET", "/api/users?role=TECHNICIAN")
     check("GET /api/users?role=TECHNICIAN → 2 名维修工",
           st == 200 and len(body.get("data", [])) == 2, (st, body))

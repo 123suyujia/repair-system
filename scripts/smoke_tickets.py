@@ -70,6 +70,7 @@ def main():
         "description": "水龙头一直滴水，地面湿滑。",
         "categoryId": "1",
         "location": "图书馆 2F 东侧卫生间",
+        "building": "图书馆",
         "priority": "HIGH",
     })
     check("学生提交报修 → 201", st == 201, (st, body))
@@ -122,16 +123,16 @@ def main():
 
     # 参数校验
     st, body, _ = stu.call("POST", "/api/tickets", {
-        "title": "", "description": "x", "categoryId": "1", "location": "x"})
+        "title": "", "description": "x", "categoryId": "1", "location": "x", "building": "图书馆"})
     check("缺标题 → 400", st == 400, (st, body))
     st, body, _ = stu.call("POST", "/api/tickets", {
-        "title": "x", "description": "x", "categoryId": "999", "location": "x"})
+        "title": "x", "description": "x", "categoryId": "999", "location": "x", "building": "图书馆"})
     check("不存在的分类 → 400", st == 400, (st, body))
     st, body, _ = stu.call("POST", "/api/tickets", {
-        "title": "x", "description": "x", "categoryId": "1", "location": "x", "priority": "BAD"})
+        "title": "x", "description": "x", "categoryId": "1", "location": "x", "building": "图书馆", "priority": "BAD"})
     check("非法 priority → 400", st == 400, (st, body))
     st, body, _ = admin.call("POST", "/api/tickets", {
-        "title": "x", "description": "x", "categoryId": "1", "location": "x"})
+        "title": "x", "description": "x", "categoryId": "1", "location": "x", "building": "图书馆"})
     check("管理员提交报修 → 403", st == 403, (st, body))
 
     # 查询校验 / 分页

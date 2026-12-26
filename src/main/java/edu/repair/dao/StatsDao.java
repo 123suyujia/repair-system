@@ -21,16 +21,20 @@ public final class StatsDao {
     private static String scopeCondition(TicketDao.Scope scope) {
         if (scope == TicketDao.Scope.REPORTER) return " AND t.reporter_id = ?";
         if (scope == TicketDao.Scope.ASSIGNEE) return " AND t.assignee_id = ?";
+        if (scope == TicketDao.Scope.BUILDING) return " AND t.building = ?";
         return "";
     }
 
-    private static void bindScope(PreparedStatement ps, TicketDao.Scope scope, long userId) throws SQLException {
+    private static void bindScope(PreparedStatement ps, TicketDao.Scope scope, long userId, String building)
+            throws SQLException {
         if (scope == TicketDao.Scope.REPORTER || scope == TicketDao.Scope.ASSIGNEE) {
             ps.setLong(1, userId);
+        } else if (scope == TicketDao.Scope.BUILDING) {
+            ps.setString(1, building);
         }
     }
 
-    public static Aggregate aggregate(Connection c, TicketDao.Scope scope, long userId) throws SQLException {
+    public static Aggregate aggregate(Connection c, TicketDao.Scope scope, long userId, String building) throws SQLException {
         String where = scopeCondition(scope);
         String sql = "SELECT COUNT(*) AS total, "
                 + "COUNT(CASE WHEN status='PENDING' THEN 1 END) AS pending, "
@@ -47,7 +51,7 @@ public final class StatsDao {
                 + "COUNT(rating) AS satisfaction_count "
                 + "FROM ticket t WHERE 1=1" + where;
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            bindScope(ps, scope, userId);
+            bindScope(ps, scope, userId, building);
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return new Aggregate(
@@ -60,7 +64,7 @@ public final class StatsDao {
         }
     }
 
-    public static List<StatsOverview.CategoryCount> byCategory(Connection c, TicketDao.Scope scope, long userId)
+    public static List<StatsOverview.CategoryCount> byCategory(Connection c, TicketDao.Scope scope, long userId, String building)
             throws SQLException {
         String where = scopeCondition(scope);
         String sql = "SELECT t.category_id, c.name, COUNT(*) AS cnt "
@@ -68,7 +72,7 @@ public final class StatsDao {
                 + "WHERE 1=1" + where + " GROUP BY t.category_id, c.name ORDER BY cnt DESC, t.category_id";
         List<StatsOverview.CategoryCount> out = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            bindScope(ps, scope, userId);
+            bindScope(ps, scope, userId, building);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     out.add(new StatsOverview.CategoryCount(rs.getInt("category_id"), rs.getString("name"),
@@ -80,7 +84,7 @@ public final class StatsDao {
     }
 
     /** 同地点 + 同分类，近 7 天 >= 3 单（不含已取消） → 高频故障提示。 */
-    public static List<StatsOverview.Hotspot> highFrequency(Connection c, TicketDao.Scope scope, long userId)
+    public static List<StatsOverview.Hotspot> highFrequency(Connection c, TicketDao.Scope scope, long userId, String building)
             throws SQLException {
         String where = scopeCondition(scope);
         String sql = "SELECT t.location, t.category_id, c.name AS category_name, COUNT(*) AS cnt, MAX(t.id) AS latest "
@@ -91,7 +95,7 @@ public final class StatsDao {
                 + "ORDER BY cnt DESC, t.location LIMIT 20";
         List<StatsOverview.Hotspot> out = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            bindScope(ps, scope, userId);
+            bindScope(ps, scope, userId, building);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     long latestRaw = rs.getLong("latest");

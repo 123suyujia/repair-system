@@ -1,6 +1,7 @@
 package edu.repair.filter;
 
 import edu.repair.dto.SessionUser;
+import edu.repair.util.OperationLog;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -12,11 +13,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -57,7 +53,7 @@ public class OperationLogFilter implements Filter {
                     ms + "ms",
                     user,
                     sanitize(req.getHeader("User-Agent")));
-            append(line);
+            OperationLog.append(line);
         }
     }
 
@@ -66,17 +62,4 @@ public class OperationLogFilter implements Filter {
         return s.replace("\r", " ").replace("\n", " ").replace("|", "/");
     }
 
-    private static void append(String line) {
-        try {
-            Path dir = Paths.get(System.getProperty("catalina.base", "."), "logs");
-            Files.createDirectories(dir);
-            synchronized (OperationLogFilter.class) {
-                Files.writeString(dir.resolve("repair-operations.log"),
-                        line + System.lineSeparator(), StandardCharsets.UTF_8,
-                        StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-            }
-        } catch (IOException ignore) {
-            // 记日志失败不能影响业务
-        }
-    }
 }

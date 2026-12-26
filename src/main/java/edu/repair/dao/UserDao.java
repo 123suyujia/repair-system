@@ -16,7 +16,7 @@ import java.util.List;
 /** app_user 的数据访问：只做 SQL，业务判断不在这里。 */
 public final class UserDao {
     private static final String COLUMNS =
-            "id, username, password_hash, display_name, role, phone, enabled, created_at";
+            "id, username, password_hash, display_name, role, phone, building, enabled, created_at";
 
     private UserDao() {}
 
@@ -93,6 +93,7 @@ public final class UserDao {
                 rs.getString("display_name"),
                 Role.valueOf(rs.getString("role")),
                 rs.getString("phone"),
+                rs.getString("building"),
                 rs.getBoolean("enabled"),
                 createdAt);
     }

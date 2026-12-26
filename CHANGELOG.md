@@ -1,5 +1,25 @@
 # Changelog
 
+## [v1.1.0] - 2026-12-26（按抖音视频「完整度四问」：宿管楼栋 + 操作日志）
+
+### Added
+- 新角色 **DORM_MANAGER 宿管**（只读）：`app_user.building` + `app_user.role` ENUM 加 DORM_MANAGER
+- `ticket.building`（楼栋/区域）+ 索引 `idx_ticket_building_created`；`TicketDao.Scope` 加 BUILDING
+- 数据范围：宿管 → 只有本楼栋（列表 / 详情 / 看板）；`checkCanView` + `StatsService` 同步；
+  `allowedActions=[]`、不能流转、不能看用户/导出/审计
+- `GET /api/buildings`（楼栋列表，登录可见）；`new-ticket.html` 楼栋下拉；详情显示楼栋
+- seed：`dorm01/dorm123` → 3号宿舍楼；`dorm02/dorm123` → 5号宿舍楼；10 条工单 building 回填
+- 迁移脚本 `db/migrations/v1.1.0.sql`
+- `AuditLogService` + `AuditLogServlet`：`GET /api/audit-logs?keyword=&page=&size=`（仅 ADMIN，读操作日志文件）
+- `audit.html` + `js/audit.js` 操作日志页；admin.html 加入口；宿管登录进 `admin.html`（标题「楼栋看板 · 3号宿舍楼」）
+- `scripts/smoke_dorm_audit.py` 33 项（楼栋隔离 / 只读 / 看板范围 / 新建带楼栋 / 审计权限）
+- `util/OperationLog`（日志路径单处维护，filter 写 / service 读）
+
+### Changed
+- 测试：**235 断言**（14 JUnit + 221 接口冒烟，8 套脚本：22/26/46/40/17/25/12/33）
+- `smoke_auth` 的 /api/users 人数 5 → 7；旧 smoke 的新建报修都补 `building`
+- 文档：api / openapi / database / test-report / README
+
 ## [v1.0.2] - 2026-12-26（对标真实运营系统的加性补齐）
 
 ### Added

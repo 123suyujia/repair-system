@@ -104,7 +104,16 @@
     }
 
     (async function init() {
-        try { await initHeader(); } catch (err) { return; }
+        var me;
+        try { me = await initHeader(); } catch (err) { return; }
+
+        if (me.role === 'DORM_MANAGER') {
+            byId('pageTitle').textContent = '楼栋看板 · ' + (me.building || '');
+            byId('pageSub').textContent = '本楼栋报修 · 数据总览';
+            byId('listTitle').textContent = '本楼栋工单';
+            byId('exportLink').hidden = true;   // CSV 导出仅 ADMIN
+            byId('auditLink').hidden = true;    // 操作日志仅 ADMIN
+        }
 
         byId('searchButton').addEventListener('click', function () { page = 1; loadList(); });
         byId('exportLink').addEventListener('click', function (ev) {

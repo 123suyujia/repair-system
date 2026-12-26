@@ -53,7 +53,7 @@ class Client:
 def create(client, title, location="D4测试地点"):
     st, body, _ = client.call("POST", "/api/tickets", {
         "title": title, "description": "D4 状态机测试用单",
-        "categoryId": "1", "location": location, "priority": "NORMAL"})
+        "categoryId": "1", "location": location, "building": "图书馆", "priority": "NORMAL"})
     assert st == 201, (st, body)
     return body["data"]
 

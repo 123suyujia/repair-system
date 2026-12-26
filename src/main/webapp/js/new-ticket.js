@@ -25,6 +25,19 @@
             showError('分类加载失败：' + err.message);
         }
 
+        try {
+            var blds = await api.get('buildings');
+            var bsel = byId('building');
+            blds.forEach(function (b) {
+                var opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                bsel.appendChild(opt);
+            });
+        } catch (err) {
+            showError('楼栋加载失败：' + err.message);
+        }
+
         byId('ticketForm').addEventListener('submit', async function (ev) {
             ev.preventDefault();
             byId('formError').hidden = true;
@@ -33,11 +46,13 @@
             var description = byId('description').value.trim();
             var categoryId = byId('categoryId').value;
             var location = byId('location').value.trim();
+            var building = byId('building').value;
             var priority = byId('priority').value;
 
             if (!title) { showError('请填写标题'); return; }
             if (!categoryId) { showError('请选择分类'); return; }
             if (!location) { showError('请填写地点'); return; }
+            if (!building) { showError('请选择楼栋'); return; }
             if (!description) { showError('请填写详细描述'); return; }
 
             var btn = byId('submitButton');
@@ -46,7 +61,7 @@
             try {
                 var created = await api.postForm('tickets', {
                     title: title, description: description,
-                    categoryId: categoryId, location: location, priority: priority
+                    categoryId: categoryId, location: location, building: building, priority: priority
                 });
                 window.location.href = 'ticket.html?id=' + encodeURIComponent(created.id);
             } catch (err) {

@@ -143,7 +143,7 @@ def main():
     u_admin0, u_stu0, u_tech0 = unread(admin), unread(stu), unread(tech)
     st, b, _ = stu.call("POST", "/api/tickets", {
         "title": "D5测试：通知流程", "description": "测试通知用", "categoryId": "1",
-        "location": "D5测试地点", "priority": "NORMAL"})
+        "location": "D5测试地点", "building": "其他", "priority": "NORMAL"})
     assert st == 201, (st, b)
     tid = b["data"]["id"]
     check("提交报修 → 管理员未读 +1", unread(admin) == u_admin0 + 1, (u_admin0, unread(admin)))
@@ -197,7 +197,7 @@ def main():
     for i in range(3):
         st, b, _ = stu.call("POST", "/api/tickets", {
             "title": "D5测试：高频%d" % i, "description": "高频测试", "categoryId": "1",
-            "location": loc, "priority": "NORMAL"})
+            "location": loc, "building": "其他", "priority": "NORMAL"})
         assert st == 201, (st, b)
     ov2 = overview(admin)
     hit = [h for h in ov2["highFrequency"] if h["location"] == loc and h["categoryId"] == 1]

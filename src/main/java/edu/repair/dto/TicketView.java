@@ -14,6 +14,7 @@ public record TicketView(
         int categoryId,
         String categoryName,
         String location,
+        String building,
         long reporterId,
         String reporterName,
         Long assigneeId,
@@ -41,6 +42,7 @@ public record TicketView(
         m.put("categoryId", categoryId);
         m.put("categoryName", categoryName);
         m.put("location", location);
+        m.put("building", building);
         m.put("reporterId", reporterId);
         m.put("reporterName", reporterName);
         m.put("assigneeId", assigneeId);

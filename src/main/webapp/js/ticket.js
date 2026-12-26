@@ -24,6 +24,7 @@
         renderStepper(t.status);
         text('dCategory', t.categoryName);
         text('dLocation', t.location);
+        text('dBuilding', t.building);
         text('dPriority', priorityText(t.priority));
         text('dReporter', t.reporterName);
         text('dAssignee', t.assigneeName);
@@ -160,6 +161,7 @@
         if (!a || !me) return;
         if (me.role === 'ADMIN') { a.href = 'admin.html'; a.textContent = '← 返回管理看板'; }
         else if (me.role === 'TECHNICIAN') { a.href = 'technician.html'; a.textContent = '← 返回我的任务'; }
+        else if (me.role === 'DORM_MANAGER') { a.href = 'admin.html'; a.textContent = '← 返回楼栋看板'; }
     }
 
     function renderTimeline(t) {

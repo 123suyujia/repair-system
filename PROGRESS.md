@@ -118,3 +118,12 @@
 - [x] scripts/smoke_export_audit.py 12 项
 - [x] 202 断言全绿
 - [x] tag v1.0.2
+
+## 按抖音视频补齐 · v1.1.0（2026-12-26）
+
+- [x] DORM_MANAGER 宿管（只读）+ app_user.building + ticket.building + 索引 + 迁移脚本
+- [x] 宿管列表/详情/看板只含本楼栋；跨楼栋 403；allowedActions=[]
+- [x] `/api/buildings` + 新建楼栋下拉 + 详情楼栋
+- [x] `/api/audit-logs`（ADMIN）+ audit.html 操作日志页
+- [x] smoke_dorm_audit.py 33 项；全量 235 断言
+- [x] tag v1.1.0

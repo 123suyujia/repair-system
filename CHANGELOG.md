@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.9.0] - 2026-12-26（D7）
+
+### Added
+- `docs/openapi.yaml`：OpenAPI 3.0.3（16 paths / 15 schemas，覆盖全部接口）
+- `docs/test-report.md`：50 条场景用例、190 个断言、需求 R-01~R-25 覆盖、修 bug 记录、已知边界
+- `scripts/smoke_security.py`：25 项（SQLi 登录/搜索/参数、mass assignment、XSS 文本化、
+  会话固定、HttpOnly、安全头、对象级越权）
+- `scripts/run_all_smoke.sh`：一键跑 6 套接口冒烟（176 个断言）
+- `JsonTest`（5 条）：引号/反斜杠/控制字符/代理字符转义、Map/List 序列化
+- 浏览器 E2E：XSS 页面 `window.__xss` undefined、无 script/img 注入
+
+### Changed
+- 测试合计：JUnit 14 + 接口冒烟 176 = **190 个断言** 全绿
+- README 补 docs 链接
+
 ## [v0.6.0] - 2026-12-26（D6）
 
 ### Added

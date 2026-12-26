@@ -6,9 +6,9 @@
 ![Servlet](https://img.shields.io/badge/Servlet-6.0-blue)
 ![MySQL](https://img.shields.io/badge/MySQL-9.6-4479A1)
 ![Maven](https://img.shields.io/badge/Maven-3.9-C71A36)
-![Status](https://img.shields.io/badge/version-v0.6.0-lightgrey)
+![Status](https://img.shields.io/badge/version-v0.9.0-lightgrey)
 
-**当前进度：D6 · v0.6.0 · 照片 + 5 步进度条 + 三端界面**（完整 8 天计划见 [PROGRESS.md](PROGRESS.md)）
+**当前进度：D7 · v0.9.0 · 测试与文档（190 断言全绿）**（完整 8 天计划见 [PROGRESS.md](PROGRESS.md)）
 
 ## 这个系统做什么
 
@@ -85,7 +85,9 @@ repair-system/
 | [docs/requirements.md](docs/requirements.md) | 需求、角色、状态机、权限矩阵、验收 |
 | [docs/architecture.md](docs/architecture.md) | 分层、依赖规则、错误码、事务、并发 |
 | [docs/database.md](docs/database.md) | 6 张表、索引、种子数据 |
-| [docs/api.md](docs/api.md) | 接口文档（D2 起） |
+| [docs/api.md](docs/api.md) | 接口文档（手写，D2 起） |
+| [docs/openapi.yaml](docs/openapi.yaml) | OpenAPI 3.0.3 规格（16 paths / 15 schemas） |
+| [docs/test-report.md](docs/test-report.md) | 测试报告：50 场景 / 190 断言 / 需求覆盖 |
 | [docs/adr/](docs/adr/) | 4 条架构决策记录 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
 | [PROGRESS.md](PROGRESS.md) | 8 天计划 / 进度 |
@@ -100,6 +102,7 @@ repair-system/
 | v0.4.0 | 2026-12-26 | 状态机（8 条迁移）、/transitions、乐观锁、事件+通知、allowedActions；46 项状态机冒烟 |
 | v0.5.0 | 2026-12-26 | 超时筛选、KPI 看板（MTTR/SLA/满意度/分类分布/高频故障）、维修工负载、通知中心、三端界面 |
 | v0.6.0 | 2026-12-26 | 照片上传（BEFORE/AFTER）+ 带权限下载、5 步进度条、响应式、7 张截图 |
+| v0.9.0 | 2026-12-26 | OpenAPI 3.0.3、test-report（50 场景/190 断言）、安全冒烟 25 项、JsonTest、run_all_smoke |
 
 **已实现（D3）**：`POST /api/tickets`（学生提交，201 + Location）、`GET /api/tickets`（列表，按角色过滤 + status/categoryId/keyword/page/size）、`GET /api/tickets/{id}`（详情 + events 时间线）、`GET /api/categories`；学生端页面 `student.html` / `new-ticket.html` / `ticket.html`；`scripts/smoke_tickets.py` 26 项全过。
 
@@ -108,3 +111,5 @@ repair-system/
 **已实现（D5）**：`GET /api/tickets?overdue=true`、`GET /api/stats/overview`（MTTR / SLA 达成率 / 满意度 / 分类分布 / 7 天高频故障）、`GET /api/users/technicians`（在办负载）、通知中心（列表/未读数/已读）、🔔 铃铛；页面 `admin.html`（看板）、`technician.html`（我的任务）、`notifications.html`；`scripts/smoke_dashboard.py` 40 项全过。
 
 **已实现（D6）**：`POST /api/tickets/{id}/attachments` 照片上传（multipart，BEFORE 仅报修人 / AFTER 仅被派维修工，≤5MB、≤5 张、jpg/png/webp/gif）、`GET /api/attachments/{id}` 带权限下载；详情 `attachments` + 5 步进度条 + 照片墙；按角色返回链接；移动端适配；截图见 [docs/screenshots/](docs/screenshots/)。`scripts/smoke_photos.py` 17 项全过。
+
+**已实现（D7）**：`docs/openapi.yaml`、`docs/test-report.md`、`scripts/smoke_security.py`（25 项：SQLi/XSS/mass assignment/会话固定/越权）、`scripts/run_all_smoke.sh`、`JsonTest`。**190 个断言全绿**（JUnit 14 + 接口冒烟 176）。

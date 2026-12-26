@@ -1,0 +1,648 @@
+openapi: 3.0.3
+info:
+  title: 智慧校园公共设施报修与工单协同平台 API
+  version: 1.0.0
+  description: |
+    期末大作业（命题 6）· 报修 → 派单 → 接单 → 完工 → 验收 → 评价 全流程 API。
+    除健康检查与登录外，所有接口都需要登录 Cookie（JSESSIONID）。
+    统一响应信封：{"code":"SUCCESS|ERROR_CODE","message":"...","data":...}。
+    多数写接口使用 application/x-www-form-urlencoded（不是 JSON）；照片上传用 multipart/form-data。
+servers:
+  - url: http://localhost:8080/repair-system
+    description: 本地 Tomcat 10.1
+tags:
+  - name: 健康检查
+  - name: 认证
+  - name: 报修单
+  - name: 状态流转
+  - name: 附件
+  - name: 看板
+  - name: 通知
+  - name: 用户与分类
+
+paths:
+  /api/health:
+    get:
+      tags: [健康检查]
+      summary: 健康检查（无需登录）
+      security: []
+      responses:
+        '200':
+          description: 服务状态
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/Health'}
+
+  /api/sessions:
+    post:
+      tags: [认证]
+      summary: 登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, example: admin}
+                password: {type: string, format: password, example: admin123}
+      responses:
+        '201':
+          description: 登录成功（Set-Cookie JSESSIONID）
+          headers:
+            Location: {schema: {type: string}, description: /repair-system/api/sessions/current}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/SessionUser'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /api/sessions/current:
+    get:
+      tags: [认证]
+      summary: 当前登录用户
+      responses:
+        '200':
+          description: 当前用户
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/SessionUser'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    delete:
+      tags: [认证]
+      summary: 退出登录（invalidate session）
+      responses:
+        '204': {description: 已退出（无响应体）}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /api/categories:
+    get:
+      tags: [用户与分类]
+      summary: 启用的报修分类
+      responses:
+        '200':
+          description: 分类数组
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {type: array, items: {$ref: '#/components/schemas/Category'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /api/users:
+    get:
+      tags: [用户与分类]
+      summary: 用户列表（仅 ADMIN；可按 role 过滤）
+      parameters:
+        - {name: role, in: query, schema: {type: string, enum: [STUDENT, TECHNICIAN, ADMIN]}}
+      responses:
+        '200':
+          description: 用户数组（不含 password_hash）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {type: array, items: {$ref: '#/components/schemas/UserView'}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /api/users/technicians:
+    get:
+      tags: [用户与分类]
+      summary: 维修工 + 在办单数（仅 ADMIN；派单负载）
+      responses:
+        '200':
+          description: 维修工负载数组（activeCount 升序）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {type: array, items: {$ref: '#/components/schemas/TechnicianLoadView'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /api/tickets:
+    get:
+      tags: [报修单]
+      summary: 工单列表（按角色自动限定范围 + 筛选 + 分页）
+      parameters:
+        - {name: status, in: query, schema: {type: string, enum: [PENDING, ASSIGNED, IN_PROGRESS, COMPLETED, CLOSED, CANCELLED]}}
+        - {name: categoryId, in: query, schema: {type: integer}}
+        - {name: keyword, in: query, schema: {type: string}, description: 搜标题/描述/地点/单号}
+        - {name: overdue, in: query, schema: {type: boolean}, description: 'true=只超时；false=只不超时'}
+        - {name: page, in: query, schema: {type: integer, default: 1, minimum: 1}}
+        - {name: size, in: query, schema: {type: integer, default: 10, maximum: 50}}
+      responses:
+        '200':
+          description: 分页结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/TicketPage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [报修单]
+      summary: 提交报修（仅 STUDENT）
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [title, description, categoryId, location]
+              properties:
+                title: {type: string, maxLength: 100}
+                description: {type: string, maxLength: 2000}
+                categoryId: {type: integer}
+                location: {type: string, maxLength: 120}
+                priority: {type: string, enum: [LOW, NORMAL, HIGH, URGENT], default: NORMAL}
+      responses:
+        '201':
+          description: '已创建（Location: /api/tickets/{id}）'
+          headers:
+            Location: {schema: {type: string}}
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/Ticket'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+
+  /api/tickets/{id}:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    get:
+      tags: [报修单]
+      summary: 工单详情（含 events / allowedActions / attachments）
+      responses:
+        '200':
+          description: 工单详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/TicketDetail'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /api/tickets/{id}/transitions:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    post:
+      tags: [状态流转]
+      summary: 执行状态动作（派单/改派/接单/完工/确认/驳回/撤单）
+      description: |
+        状态机唯一入口。每次成功 version+1，并写 ticket_event + notification。
+        需要额外字段：ASSIGN/REASSIGN → assigneeId；COMPLETE → note（处理说明）；REJECT → note（原因）；
+        CONFIRM → 可选 rating(1-5) 与 ratingComment；CANCEL/ACCEPT → 可选 note。
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: {type: string, enum: [ASSIGN, REASSIGN, ACCEPT, COMPLETE, CONFIRM, REJECT, CANCEL]}
+                note: {type: string, maxLength: 500}
+                assigneeId: {type: integer}
+                rating: {type: integer, minimum: 1, maximum: 5}
+                ratingComment: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: 操作成功，返回更新后的详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/TicketDetail'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  /api/tickets/{id}/attachments:
+    parameters:
+      - $ref: '#/components/parameters/TicketId'
+    post:
+      tags: [附件]
+      summary: 上传照片（BEFORE 报修照片 / AFTER 完工照片）
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, kind]
+              properties:
+                file: {type: string, format: binary}
+                kind: {type: string, enum: [BEFORE, AFTER]}
+      responses:
+        '201':
+          description: '上传成功（Location: /api/attachments/{id}）'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/AttachmentView'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /api/attachments/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+    get:
+      tags: [附件]
+      summary: 取照片（需与工单详情相同权限）
+      responses:
+        '200':
+          description: 图片字节
+          content:
+            image/png: {schema: {type: string, format: binary}}
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/webp: {schema: {type: string, format: binary}}
+            image/gif: {schema: {type: string, format: binary}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /api/stats/overview:
+    get:
+      tags: [看板]
+      summary: 看板统计（按角色范围：ADMIN 全部 / STUDENT 自己 / TECHNICIAN 自己）
+      responses:
+        '200':
+          description: 统计
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/StatsOverview'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /api/notifications:
+    get:
+      tags: [通知]
+      summary: 我的通知（分页 + 未读数）
+      parameters:
+        - {name: unread, in: query, schema: {type: boolean, default: false}}
+        - {name: page, in: query, schema: {type: integer, default: 1}}
+        - {name: size, in: query, schema: {type: integer, default: 20, maximum: 50}}
+      responses:
+        '200':
+          description: 通知页
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: {$ref: '#/components/schemas/NotificationPage'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /api/notifications/unread-count:
+    get:
+      tags: [通知]
+      summary: 未读通知数
+      responses:
+        '200':
+          description: '{count: n}'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [count]
+                        properties: {count: {type: integer}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /api/notifications/{id}/read:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+    post:
+      tags: [通知]
+      summary: 标记一条通知已读（只能标自己的）
+      responses:
+        '200':
+          description: '{id: n, read: true}'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /api/notifications/read-all:
+    post:
+      tags: [通知]
+      summary: 全部通知标记已读
+      responses:
+        '200':
+          description: '{updated: n}'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Envelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+      description: 登录后由 POST /api/sessions 的 Set-Cookie 下发
+
+  parameters:
+    TicketId:
+      name: id
+      in: path
+      required: true
+      schema: {type: integer, format: int64}
+
+  responses:
+    BadRequest:
+      description: 参数缺失/格式不对 (INVALID_PARAMETER)
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    Unauthorized:
+      description: 未登录或用户名/密码错 (UNAUTHORIZED / INVALID_CREDENTIALS)
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    Forbidden:
+      description: 已登录但无权限（FORBIDDEN / ACCOUNT_DISABLED）
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    NotFound:
+      description: 资源不存在 (NOT_FOUND)
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+    Conflict:
+      description: 状态不允许 (INVALID_TRANSITION) 或并发冲突 (CONFLICT)
+      content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}
+
+  schemas:
+    Envelope:
+      type: object
+      required: [code, message, data]
+      properties:
+        code: {type: string, example: SUCCESS}
+        message: {type: string}
+        data: {nullable: true}
+    ErrorEnvelope:
+      type: object
+      required: [code, message, data]
+      properties:
+        code: {type: string, example: INVALID_TRANSITION}
+        message: {type: string}
+        data: {nullable: true, example: null}
+
+    Health:
+      type: object
+      required: [status, version, database, dbConfigured, time]
+      properties:
+        status: {type: string, example: UP}
+        version: {type: string, example: 1.0.0}
+        database: {type: string, enum: [UP, DOWN]}
+        dbConfigured: {type: boolean}
+        dbError: {type: string, nullable: true}
+        time: {type: string, example: '2026-12-26T10:33:10+08:00'}
+
+    SessionUser:
+      type: object
+      required: [id, username, displayName, role]
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string}
+        displayName: {type: string}
+        role: {type: string, enum: [STUDENT, TECHNICIAN, ADMIN]}
+
+    UserView:
+      type: object
+      required: [id, username, displayName, role, enabled]
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string}
+        displayName: {type: string}
+        role: {type: string, enum: [STUDENT, TECHNICIAN, ADMIN]}
+        phone: {type: string, nullable: true}
+        enabled: {type: boolean}
+
+    TechnicianLoadView:
+      type: object
+      required: [id, username, displayName, activeCount]
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string}
+        displayName: {type: string}
+        phone: {type: string, nullable: true}
+        activeCount: {type: integer, description: '在办单数 = ASSIGNED + IN_PROGRESS'}
+
+    Category:
+      type: object
+      required: [id, name, sort]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        sort: {type: integer}
+
+    Ticket:
+      type: object
+      required: [id, ticketNo, title, description, categoryId, categoryName, location, reporterId, reporterName,
+                 priority, status, version, dueAt, createdAt, updatedAt, overdue]
+      properties:
+        id: {type: integer, format: int64}
+        ticketNo: {type: string, example: R20261226-0001}
+        title: {type: string}
+        description: {type: string}
+        categoryId: {type: integer}
+        categoryName: {type: string}
+        location: {type: string}
+        reporterId: {type: integer, format: int64}
+        reporterName: {type: string}
+        assigneeId: {type: integer, format: int64, nullable: true}
+        assigneeName: {type: string, nullable: true}
+        priority: {type: string, enum: [LOW, NORMAL, HIGH, URGENT]}
+        status: {type: string, enum: [PENDING, ASSIGNED, IN_PROGRESS, COMPLETED, CLOSED, CANCELLED]}
+        version: {type: integer, description: 乐观锁版本，每次流转 +1}
+        dueAt: {type: string, example: '2026-12-28 10:33:10'}
+        acceptedAt: {type: string, nullable: true}
+        completedAt: {type: string, nullable: true}
+        closedAt: {type: string, nullable: true}
+        completionNote: {type: string, nullable: true}
+        rating: {type: integer, nullable: true, minimum: 1, maximum: 5}
+        ratingComment: {type: string, nullable: true}
+        createdAt: {type: string}
+        updatedAt: {type: string}
+        overdue: {type: boolean, description: 'dueAt < now 且未 CLOSED/CANCELLED'}
+
+    TicketDetail:
+      allOf:
+        - $ref: '#/components/schemas/Ticket'
+        - type: object
+          required: [events, allowedActions, attachments]
+          properties:
+            events: {type: array, items: {$ref: '#/components/schemas/TicketEvent'}}
+            allowedActions:
+              type: array
+              items: {type: string, enum: [ASSIGN, REASSIGN, ACCEPT, COMPLETE, CONFIRM, REJECT, CANCEL]}
+              description: 当前用户此刻能做的动作
+            attachments: {type: array, items: {$ref: '#/components/schemas/AttachmentView'}}
+
+    TicketEvent:
+      type: object
+      required: [id, action, toStatus, createdAt]
+      properties:
+        id: {type: integer, format: int64}
+        action: {type: string, enum: [SUBMIT, ASSIGN, REASSIGN, ACCEPT, COMPLETE, CONFIRM, REJECT, CANCEL]}
+        actorId: {type: integer, format: int64, nullable: true}
+        actorName: {type: string, nullable: true}
+        fromStatus: {type: string, nullable: true}
+        toStatus: {type: string}
+        note: {type: string, nullable: true}
+        createdAt: {type: string}
+
+    AttachmentView:
+      type: object
+      required: [id, ticketId, kind, originalName, contentType, sizeBytes, url]
+      properties:
+        id: {type: integer, format: int64}
+        ticketId: {type: integer, format: int64}
+        kind: {type: string, enum: [BEFORE, AFTER]}
+        originalName: {type: string}
+        contentType: {type: string}
+        sizeBytes: {type: integer}
+        uploaderName: {type: string, nullable: true}
+        createdAt: {type: string}
+        url: {type: string, example: api/attachments/1}
+
+    TicketPage:
+      type: object
+      required: [items, page, size, total, totalPages]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Ticket'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+        totalPages: {type: integer}
+
+    NotificationView:
+      type: object
+      required: [id, type, content, read, createdAt]
+      properties:
+        id: {type: integer, format: int64}
+        ticketId: {type: integer, format: int64, nullable: true}
+        ticketNo: {type: string, nullable: true}
+        ticketTitle: {type: string, nullable: true}
+        type: {type: string, enum: [SUBMITTED, ASSIGNED, REASSIGNED, ACCEPTED, COMPLETED, CLOSED, REJECTED, CANCELLED]}
+        content: {type: string}
+        read: {type: boolean}
+        createdAt: {type: string}
+
+    NotificationPage:
+      type: object
+      required: [items, page, size, total, totalPages, unread]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/NotificationView'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+        totalPages: {type: integer}
+        unread: {type: integer}
+
+    StatsOverview:
+      type: object
+      required: [scope, total, byStatus, overdue, mttrHours, slaEvaluated, slaMet, slaMetRate,
+                 satisfactionAvg, satisfactionCount, byCategory, highFrequency]
+      properties:
+        scope: {type: string, enum: [ADMIN, STUDENT, TECHNICIAN]}
+        total: {type: integer}
+        byStatus:
+          type: object
+          properties:
+            PENDING: {type: integer}
+            ASSIGNED: {type: integer}
+            IN_PROGRESS: {type: integer}
+            COMPLETED: {type: integer}
+            CLOSED: {type: integer}
+            CANCELLED: {type: integer}
+        overdue: {type: integer}
+        mttrHours: {type: number, nullable: true}
+        slaEvaluated: {type: integer}
+        slaMet: {type: integer}
+        slaMetRate: {type: number, nullable: true}
+        satisfactionAvg: {type: number, nullable: true}
+        satisfactionCount: {type: integer}
+        byCategory:
+          type: array
+          items:
+            type: object
+            properties:
+              categoryId: {type: integer}
+              name: {type: string}
+              count: {type: integer}
+        highFrequency:
+          type: array
+          items:
+            type: object
+            properties:
+              location: {type: string}
+              categoryId: {type: integer}
+              categoryName: {type: string}
+              count: {type: integer}
+              latestTicketId: {type: integer, format: int64, nullable: true}
+
+security:
+  - sessionCookie: []

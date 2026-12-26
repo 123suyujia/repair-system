@@ -8,7 +8,7 @@
 | D4 | 12-26 | 状态机核心（派单/接单/完工/确认） | v0.4.0 | ✅ |
 | D5 | 12-27 | 超时/看板/通知/高频故障 | v0.5.0 | ✅ |
 | D6 | 12-28 | 照片上传 + 三端界面 | v0.6.0 | ✅ |
-| D7 | 12-29 | 测试 + 文档 + 修 bug | v0.9.0 | ⬜ |
+| D7 | 12-29 | 测试 + 文档 + 修 bug | v0.9.0 | ✅ |
 | D8 | 12-30 | 发布（README/CHANGELOG/Release） | v1.0.0 | ⬜ |
 
 ## D1 交付清单
@@ -79,3 +79,13 @@
 - [x] docs/screenshots/ 7 张（含手机 390×844）
 - [x] scripts/smoke_photos.py 17/17
 - [x] tag v0.6.0
+
+## D7 交付清单（2026-12-26，提前完成）
+
+- [x] docs/openapi.yaml（OpenAPI 3.0.3，16 paths / 15 schemas）
+- [x] docs/test-report.md（50 场景用例、190 断言、R-01~R-25 覆盖）
+- [x] scripts/smoke_security.py（25 项：SQLi / XSS / mass assignment / 会话固定 / 越权）
+- [x] scripts/run_all_smoke.sh、JsonTest（5）
+- [x] 全量回归：JUnit 14 + 冒烟 176 = 190 全绿
+- [x] XSS 浏览器验证通过
+- [x] tag v0.9.0

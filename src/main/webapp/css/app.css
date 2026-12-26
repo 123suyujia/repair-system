@@ -138,3 +138,34 @@ textarea:focus, select.input:focus { outline: none; border-color: var(--brand); 
 .notif-body { flex: 1; }
 .notif-title { font-weight: 600; font-size: 14px; }
 .notif-time { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ---- D6：进度条 / 照片 / 响应式 ---- */
+.stepper { display: flex; list-style: none; padding: 0; margin: 0 0 18px; }
+.stepper li { flex: 1; position: relative; text-align: center; font-size: 12px; color: var(--muted); }
+.stepper li .step-dot { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: #e2e8f0;
+                        color: #64748b; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+.stepper li .step-label { display: block; margin-top: 3px; }
+.stepper li:not(:last-child):after { content: ""; position: absolute; top: 13px; left: calc(50% + 16px);
+                                     right: calc(-50% + 16px); height: 2px; background: #e2e8f0; }
+.stepper li.done .step-dot { background: var(--brand); color: #fff; }
+.stepper li.done:after { background: var(--brand); }
+.stepper li.current .step-dot { background: #fff; border: 2px solid var(--brand); color: var(--brand); }
+.stepper-cancelled { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+.photo-head { font-size: 14px; margin: 14px 0 6px; }
+.photo-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 4px; }
+.photo-thumb { width: 140px; height: 105px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+#uploadArea { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 700px) {
+    .page { padding: 20px 14px; }
+    .topbar { padding: 10px 14px; }
+    .toolbar input { min-width: 0; flex-basis: 100%; }
+    .ticket-table { display: block; overflow-x: auto; white-space: nowrap; }
+    .stepper li { font-size: 10px; }
+    .stepper li .step-label { font-size: 10px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .detail-grid { grid-template-columns: 90px 1fr; }
+    .photo-thumb { width: 110px; height: 82px; }
+}
+
+/* 登录页的 .btn-primary 是全宽；列表页的 .btn-sm.btn-primary 要恢复小按钮 */
+.btn-sm.btn-primary { width: auto; margin-top: 0; }

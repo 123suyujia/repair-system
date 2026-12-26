@@ -7,7 +7,7 @@
 | D3 | 12-25 | 报修单：提交/列表/详情 | v0.3.0 | ✅ |
 | D4 | 12-26 | 状态机核心（派单/接单/完工/确认） | v0.4.0 | ✅ |
 | D5 | 12-27 | 超时/看板/通知/高频故障 | v0.5.0 | ✅ |
-| D6 | 12-28 | 照片上传 + 三端界面 | v0.6.0 | ⬜ |
+| D6 | 12-28 | 照片上传 + 三端界面 | v0.6.0 | ✅ |
 | D7 | 12-29 | 测试 + 文档 + 修 bug | v0.9.0 | ⬜ |
 | D8 | 12-30 | 发布（README/CHANGELOG/Release） | v1.0.0 | ⬜ |
 
@@ -68,3 +68,14 @@
 - [x] admin.html 看板 + technician.html 我的任务 + ticket.html 操作区
 - [x] smoke_dashboard.py 40/40；浏览器 E2E 全流程通过
 - [x] tag v0.5.0
+
+## D6 交付清单（2026-12-26，提前完成）
+
+- [x] POST /api/tickets/{id}/attachments（multipart，BEFORE/AFTER 权限与状态规则）
+- [x] GET /api/attachments/{id}（登录 + 同详情权限；inline 图片）
+- [x] Attachment 模型/DAO/Service/Servlet、AttachmentView、detail.attachments
+- [x] 5 步进度条、照片墙、上传控件；按角色返回链接
+- [x] 响应式 CSS；修 .btn-sm.btn-primary 被全宽规则撑满的 bug
+- [x] docs/screenshots/ 7 张（含手机 390×844）
+- [x] scripts/smoke_photos.py 17/17
+- [x] tag v0.6.0

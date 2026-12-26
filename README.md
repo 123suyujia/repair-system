@@ -6,9 +6,9 @@
 ![Servlet](https://img.shields.io/badge/Servlet-6.0-blue)
 ![MySQL](https://img.shields.io/badge/MySQL-9.6-4479A1)
 ![Maven](https://img.shields.io/badge/Maven-3.9-C71A36)
-![Status](https://img.shields.io/badge/version-v0.5.0-lightgrey)
+![Status](https://img.shields.io/badge/version-v0.6.0-lightgrey)
 
-**当前进度：D5 · v0.5.0 · 状态机 + 看板/通知**（完整 8 天计划见 [PROGRESS.md](PROGRESS.md)）
+**当前进度：D6 · v0.6.0 · 照片 + 5 步进度条 + 三端界面**（完整 8 天计划见 [PROGRESS.md](PROGRESS.md)）
 
 ## 这个系统做什么
 
@@ -99,9 +99,12 @@ repair-system/
 | v0.3.0 | 2026-12-24 | 报修单提交/列表/详情、分类、学生端三页（我的报修/新建报修/详情）、26 项接口冒烟测试 |
 | v0.4.0 | 2026-12-26 | 状态机（8 条迁移）、/transitions、乐观锁、事件+通知、allowedActions；46 项状态机冒烟 |
 | v0.5.0 | 2026-12-26 | 超时筛选、KPI 看板（MTTR/SLA/满意度/分类分布/高频故障）、维修工负载、通知中心、三端界面 |
+| v0.6.0 | 2026-12-26 | 照片上传（BEFORE/AFTER）+ 带权限下载、5 步进度条、响应式、7 张截图 |
 
 **已实现（D3）**：`POST /api/tickets`（学生提交，201 + Location）、`GET /api/tickets`（列表，按角色过滤 + status/categoryId/keyword/page/size）、`GET /api/tickets/{id}`（详情 + events 时间线）、`GET /api/categories`；学生端页面 `student.html` / `new-ticket.html` / `ticket.html`；`scripts/smoke_tickets.py` 26 项全过。
 
 **已实现（D4）**：`POST /api/tickets/{id}/transitions` 统一状态流转（派单/改派/接单/完工/确认/驳回/撤单）、`TicketStateMachine` 唯一转换表、乐观锁 `version`、每次流转写时间线+通知、详情返回 `allowedActions`；`scripts/smoke_state_machine.py` 46 项（含并发接单 1 成功 1 409）。
 
 **已实现（D5）**：`GET /api/tickets?overdue=true`、`GET /api/stats/overview`（MTTR / SLA 达成率 / 满意度 / 分类分布 / 7 天高频故障）、`GET /api/users/technicians`（在办负载）、通知中心（列表/未读数/已读）、🔔 铃铛；页面 `admin.html`（看板）、`technician.html`（我的任务）、`notifications.html`；`scripts/smoke_dashboard.py` 40 项全过。
+
+**已实现（D6）**：`POST /api/tickets/{id}/attachments` 照片上传（multipart，BEFORE 仅报修人 / AFTER 仅被派维修工，≤5MB、≤5 张、jpg/png/webp/gif）、`GET /api/attachments/{id}` 带权限下载；详情 `attachments` + 5 步进度条 + 照片墙；按角色返回链接；移动端适配；截图见 [docs/screenshots/](docs/screenshots/)。`scripts/smoke_photos.py` 17 项全过。

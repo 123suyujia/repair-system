@@ -1,5 +1,6 @@
 package edu.repair.controller;
 
+import edu.repair.dto.AttachmentView;
 import edu.repair.dto.PageResult;
 import edu.repair.dto.SessionUser;
 import edu.repair.dto.TicketDetailView;
@@ -7,13 +8,18 @@ import edu.repair.dto.TicketView;
 import edu.repair.dto.TransitionRequest;
 import edu.repair.exception.ApiException;
 import edu.repair.model.Role;
+import edu.repair.service.AttachmentService;
 import edu.repair.service.TicketService;
 import edu.repair.util.Json;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.MultipartConfig;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Part;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * 报修单（D3 部分）：
@@ -22,6 +28,8 @@ import java.io.IOException;
  *   GET  /api/tickets/{id}           详情（含 events 时间线）
  */
 @WebServlet("/api/tickets/*")
+@MultipartConfig(maxFileSize = 5 * 1024 * 1024, maxRequestSize = 6 * 1024 * 1024,
+        fileSizeThreshold = 1024 * 1024)
 public class TicketServlet extends BaseServlet {
 
     @Override
@@ -49,6 +57,12 @@ public class TicketServlet extends BaseServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String path = req.getPathInfo();
+        if (path != null && path.endsWith("/attachments")) {
+            SessionUser actor = requireLogin(req);
+            long ticketId = parseAttachmentTicketId(path);
+            uploadAttachment(req, resp, actor, ticketId);
+            return;
+        }
         if (path != null && !"/".equals(path)) {
             // POST /api/tickets/{id}/transitions
             long ticketId = parseTransitionTicketId(path);
@@ -82,6 +96,61 @@ public class TicketServlet extends BaseServlet {
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         methodNotAllowed(resp, "GET, POST");
+    }
+
+    /** POST /api/tickets/{id}/attachments（multipart/form-data：file + kind=BEFORE|AFTER）。 */
+    private void uploadAttachment(HttpServletRequest req, HttpServletResponse resp,
+                                 SessionUser actor, long ticketId) throws IOException {
+        String ct = req.getContentType();
+        if (ct == null || !ct.toLowerCase().startsWith("multipart/form-data")) {
+            throw ApiException.badRequest("请使用 multipart/form-data 上传（字段 file、kind）");
+        }
+        Part filePart;
+        try {
+            filePart = req.getPart("file");
+        } catch (IllegalStateException e) {
+            throw ApiException.badRequest("图片不能超过 5MB");
+        } catch (ServletException e) {
+            throw new IOException(e);
+        }
+        if (filePart == null || filePart.getSize() == 0) {
+            throw ApiException.badRequest("请选择图片文件（file）");
+        }
+        if (filePart.getSize() > AttachmentService.MAX_BYTES) {
+            throw ApiException.badRequest("图片不能超过 5MB");
+        }
+
+        String kind = readPartText(req, "kind");
+        String originalName = filePart.getSubmittedFileName();
+        String contentType = filePart.getContentType();
+        byte[] bytes = filePart.getInputStream().readAllBytes();
+
+        AttachmentView view = AttachmentService.upload(actor, ticketId, kind, originalName,
+                contentType, filePart.getSize(), bytes);
+        resp.setHeader("Location", req.getContextPath() + "/api/attachments/" + view.id());
+        Json.send(resp, 201, "SUCCESS", "上传成功", view.toJson());
+    }
+
+    private static String readPartText(HttpServletRequest req, String name) throws IOException {
+        try {
+            Part p = req.getPart(name);
+            if (p == null) return null;
+            return new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+        } catch (ServletException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** /{id}/attachments → 返回 id */
+    private static long parseAttachmentTicketId(String path) {
+        String s = path;
+        if (s.startsWith("/")) s = s.substring(1);
+        if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        String[] parts = s.split("/");
+        if (parts.length != 2 || !"attachments".equals(parts[1])) {
+            throw ApiException.notFound("接口不存在");
+        }
+        return parseId("/" + parts[0]);
     }
 
     /** /{id}/transitions → 返回 id；其它 path 一律 404。 */

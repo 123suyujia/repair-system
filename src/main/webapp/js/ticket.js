@@ -7,6 +7,7 @@
     };
 
     var ticketId = null;
+    var me = null;
 
     function byId(id) { return document.getElementById(id); }
     function text(id, value) { byId(id).textContent = (value === null || value === undefined || value === '') ? '—' : value; }
@@ -20,6 +21,7 @@
         byId('dStatus').textContent = statusText(t.status);
         byId('dStatus').className = 'badge-status status-' + t.status;
 
+        renderStepper(t.status);
         text('dCategory', t.categoryName);
         text('dLocation', t.location);
         text('dPriority', priorityText(t.priority));
@@ -46,6 +48,118 @@
 
         renderTimeline(t);
         renderActions(t);
+        renderPhotos(t);
+    }
+
+    var STEP_ORDER = ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED'];
+
+    function renderStepper(status) {
+        var ol = byId('stepper');
+        var cancelled = byId('stepperCancelled');
+        if (status === 'CANCELLED') {
+            ol.hidden = true;
+            cancelled.hidden = false;
+            return;
+        }
+        ol.hidden = false;
+        cancelled.hidden = true;
+        var idx = STEP_ORDER.indexOf(status);
+        var items = ol.querySelectorAll('li');
+        for (var i = 0; i < items.length; i++) {
+            items[i].className = i < idx ? 'done' : (i === idx ? 'current' : '');
+        }
+    }
+
+    function uploadError(message) {
+        var e = byId('uploadError');
+        e.textContent = message;
+        e.hidden = false;
+    }
+
+    function renderPhotos(t) {
+        var area = byId('photoArea');
+        area.textContent = '';
+        var atts = t.attachments || [];
+        if (!atts.length) area.textContent = '还没有照片';
+
+        [['BEFORE', '报修照片'], ['AFTER', '完工照片']].forEach(function (g) {
+            var list = atts.filter(function (a) { return a.kind === g[0]; });
+            if (!list.length) return;
+            area.appendChild(el('h3', 'photo-head', g[1] + '（' + list.length + '）'));
+            var grid = el('div', 'photo-grid');
+            list.forEach(function (a) {
+                var link = document.createElement('a');
+                link.href = a.url;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                var img = document.createElement('img');
+                img.className = 'photo-thumb';
+                img.src = a.url;
+                img.alt = a.originalName || '照片';
+                img.loading = 'lazy';
+                link.appendChild(img);
+                grid.appendChild(link);
+            });
+            area.appendChild(grid);
+        });
+
+        buildUploadControls(t);
+    }
+
+    function buildUploadControls(t) {
+        var box = byId('uploadArea');
+        box.textContent = '';
+        if (!me) return;
+
+        var kind = null;
+        if (me.role === 'STUDENT' && t.reporterId === me.id
+                && t.status !== 'CLOSED' && t.status !== 'CANCELLED') kind = 'BEFORE';
+        if (me.role === 'TECHNICIAN' && t.assigneeId === me.id
+                && (t.status === 'IN_PROGRESS' || t.status === 'COMPLETED')) kind = 'AFTER';
+        if (!kind) return;
+
+        box.appendChild(el('h3', 'photo-head',
+            (kind === 'BEFORE' ? '补充报修照片' : '上传完工照片') + '（最多 5 张，每张 ≤5MB）'));
+
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.id = 'photoInput';
+        input.accept = 'image/jpeg,image/png,image/webp,image/gif';
+        box.appendChild(input);
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'photoUploadButton';
+        btn.className = 'btn btn-outline btn-sm';
+        btn.textContent = '上传照片';
+        btn.addEventListener('click', async function () {
+            byId('uploadError').hidden = true;
+            if (!input.files || !input.files[0]) { uploadError('请先选择一张图片'); return; }
+            if (input.files[0].size > 5 * 1024 * 1024) { uploadError('图片不能超过 5MB'); return; }
+            btn.disabled = true;
+            btn.textContent = '上传中…';
+            var fd = new FormData();
+            fd.append('file', input.files[0]);
+            fd.append('kind', kind);
+            try {
+                await api.upload('tickets/' + encodeURIComponent(ticketId) + '/attachments', fd);
+                var fresh = await api.get('tickets/' + encodeURIComponent(ticketId));
+                renderDetails(fresh);
+            } catch (err) {
+                uploadError(err.message || '上传失败');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '上传照片';
+            }
+        });
+        box.appendChild(btn);
+    }
+
+    function configureBackLink() {
+        var a = byId('backLink');
+        if (!a || !me) return;
+        if (me.role === 'ADMIN') { a.href = 'admin.html'; a.textContent = '← 返回管理看板'; }
+        else if (me.role === 'TECHNICIAN') { a.href = 'technician.html'; a.textContent = '← 返回我的任务'; }
     }
 
     function renderTimeline(t) {
@@ -221,7 +335,8 @@
     }
 
     (async function init() {
-        try { await initHeader(); } catch (err) { return; }
+        try { me = await initHeader(); } catch (err) { return; }
+        configureBackLink();
 
         ticketId = new URLSearchParams(window.location.search).get('id');
         if (!ticketId) {

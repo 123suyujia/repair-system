@@ -217,3 +217,37 @@ form-urlencoded：`title`（≤100）、`description`（≤2000）、`categoryId
 
 通知触发：SUBMITTED → 管理员；ASSIGNED/REASSIGNED → 新维修工 + 报修人（改派还通知原维修工）；
 ACCEPTED / COMPLETED → 报修人；CLOSED / REJECTED → 维修工；CANCELLED → 管理员。
+
+## 附件 attachments（D6）
+
+### POST `/api/tickets/{id}/attachments` — 上传照片
+
+`Content-Type: multipart/form-data`，字段：`file`（图片文件，必填）、`kind`（`BEFORE` | `AFTER`）。
+
+成功：**201 Created**，`Location: /repair-system/api/attachments/{id}`，`data` = AttachmentView：
+
+```json
+{"id":1,"ticketId":11,"kind":"BEFORE","originalName":"坏掉的水龙头.png","contentType":"image/png",
+ "sizeBytes":69,"uploaderName":"张三","createdAt":"2026-12-26 10:33:10","url":"api/attachments/1"}
+```
+
+规则（服务端强制）：
+
+| kind | 谁能传 | 工单状态 |
+|---|---|---|
+| BEFORE | 该单报修人（STUDENT） | 非 CLOSED / CANCELLED |
+| AFTER | 被派的维修工 | IN_PROGRESS / COMPLETED |
+
+- 类型：jpg / png / webp / gif；大小 ≤ **5 MB**；同一工单同一 kind 最多 **5 张**
+- 落盘文件名 = 随机 UUID + 扩展名（不信任原始文件名）；上传目录 `$CATALINA_BASE/repair-uploads`
+  （可用环境变量 `REPAIR_UPLOAD_DIR` 覆盖）
+- 400：kind 非法 / 不是图片 / 超 5MB / 超 5 张 / 状态不允许；403：角色或归属不对；404：工单不存在
+
+### GET `/api/attachments/{id}` — 取图片（inline）
+
+- 需登录；权限与工单详情一致（管理员 / 该单报修人 / 被派维修工），否则 403；不存在 404
+- 返回原始图片字节，`Content-Type` 同上传类型，`Content-Disposition: inline; filename*=UTF-8''…`
+
+### 详情里的 `attachments`
+
+`GET /api/tickets/{id}` 的返回新增 `attachments` 数组（AttachmentView[]，含 `url` 相对路径）。

@@ -19,10 +19,19 @@
     </div>
 </header>
 <main class="page">
-    <a class="link-back" href="student.html">← 返回我的报修</a>
+    <a class="link-back" id="backLink" href="student.html">← 返回我的报修</a>
     <p id="detailMessage" class="muted">加载中…</p>
 
     <article id="detail" hidden>
+        <ol class="stepper" id="stepper" aria-label="工单进度">
+            <li data-status="PENDING"><span class="step-dot">1</span><span class="step-label">提交报修</span></li>
+            <li data-status="ASSIGNED"><span class="step-dot">2</span><span class="step-label">已派单</span></li>
+            <li data-status="IN_PROGRESS"><span class="step-dot">3</span><span class="step-label">处理中</span></li>
+            <li data-status="COMPLETED"><span class="step-dot">4</span><span class="step-label">待验收</span></li>
+            <li data-status="CLOSED"><span class="step-dot">5</span><span class="step-label">已关闭</span></li>
+        </ol>
+        <p class="stepper-cancelled" id="stepperCancelled" hidden>该报修已取消</p>
+
         <div class="page-head">
             <div>
                 <h1 id="dTitle"></h1>
@@ -43,6 +52,13 @@
             </dl>
             <h2>详细描述</h2>
             <p id="dDescription"></p>
+        </section>
+
+        <section class="card" id="photoCard">
+            <h2>现场照片</h2>
+            <div id="photoArea" class="muted">加载中…</div>
+            <div id="uploadArea"></div>
+            <p id="uploadError" class="error form-error" hidden role="alert"></p>
         </section>
 
         <section class="card" id="completionCard" hidden>

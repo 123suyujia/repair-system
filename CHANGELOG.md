@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.6.0] - 2026-12-26（D6）
+
+### Added
+- 照片上传 `POST /api/tickets/{id}/attachments`（multipart：`file` + `kind`）；下载 `GET /api/attachments/{id}`
+- `model/Attachment`、`AttachmentDao`、`AttachmentService`、`AttachmentServlet`、`AttachmentView`
+- 规则：BEFORE 仅该单报修人（工单结束前），AFTER 仅被派维修工（IN_PROGRESS/COMPLETED）；
+  jpg/png/webp/gif、≤5MB、同类最多 5 张；UUID 存储名；上传目录 `$CATALINA_BASE/repair-uploads`
+  （`REPAIR_UPLOAD_DIR` 可覆盖）；下载带与详情相同的权限检查
+- 详情接口新增 `attachments`；前端 `ticket.html` 5 步进度条、照片网格、后台上传控件
+- 按角色自动改「返回」链接（学生→我的报修 / 维修工→我的任务 / 管理员→管理看板）
+- 响应式 CSS 补充（手机上的表格横向滚动等）；修 `.btn-sm.btn-primary` 被登录页全宽规则撑满的 bug
+- `docs/screenshots/` 7 张截图（登录 / 学生列表 / 详情进度条+照片 / 通知 / 手机 / 看板 / 我的任务）
+- `scripts/smoke_photos.py` 17 项（上传/下载/越权/类型/5MB/5 张上限）
+
 ## [v0.5.0] - 2026-12-26（D5）
 
 ### Added

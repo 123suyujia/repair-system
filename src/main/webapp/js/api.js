@@ -44,8 +44,35 @@
         return payload ? payload.data : null;
     }
 
+    async function upload(path, formData) {
+        var res;
+        try {
+            res = await fetch(API_BASE + path, { method: 'POST', credentials: 'same-origin', body: formData });
+        } catch (e) {
+            throw new Error('网络异常，请检查服务是否启动');
+        }
+        var payload = null;
+        if (res.status !== 204) {
+            var text = await res.text();
+            try { payload = text ? JSON.parse(text) : null; } catch (e) { payload = null; }
+        }
+        if (res.status === 401) {
+            window.location.href = 'index.html';
+            throw new Error('请先登录');
+        }
+        if (!res.ok) {
+            var message = payload && payload.message ? payload.message : ('上传失败（' + res.status + '）');
+            var err = new Error(message);
+            err.status = res.status;
+            err.code = payload && payload.code;
+            throw err;
+        }
+        return payload ? payload.data : null;
+    }
+
     window.api = {
         request: request,
+        upload: upload,
         get: function (path, opts) {
             return request(path, Object.assign({}, opts, { method: 'GET' }));
         },

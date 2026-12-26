@@ -1,10 +1,12 @@
 package edu.repair.service;
 
+import edu.repair.dao.AttachmentDao;
 import edu.repair.dao.CategoryDao;
 import edu.repair.dao.NotificationDao;
 import edu.repair.dao.TicketDao;
 import edu.repair.dao.TicketEventDao;
 import edu.repair.dao.UserDao;
+import edu.repair.dto.AttachmentView;
 import edu.repair.dto.PageResult;
 import edu.repair.dto.SessionUser;
 import edu.repair.dto.TicketDetailView;
@@ -154,7 +156,8 @@ public final class TicketService {
         List<TicketEventView> events = TicketEventDao.findByTicket(c, t.id());
         List<TicketAction> allowed = TicketStateMachine.allowedActions(
                 TicketStatus.valueOf(t.status()), user.role(), user.id(), t.reporterId(), t.assigneeId());
-        return new TicketDetailView(t, events, allowed);
+        List<AttachmentView> attachments = AttachmentDao.findByTicket(c, t.id());
+        return new TicketDetailView(t, events, allowed, attachments);
     }
 
     /** 谁能看这张单：管理员全部；学生仅自己的；维修工仅派给自己的。 */

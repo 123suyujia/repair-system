@@ -4,6 +4,14 @@
     var errorBox = document.getElementById('loginError');
     var button = document.getElementById('loginButton');
 
+    document.querySelectorAll('.demo-item').forEach(function (item) {
+        item.addEventListener('click', function () {
+            document.getElementById('username').value = item.getAttribute('data-u');
+            document.getElementById('password').value = item.getAttribute('data-p');
+            errorBox.hidden = true;
+        });
+    });
+
     form.addEventListener('submit', async function (event) {
         event.preventDefault();
         errorBox.hidden = true;

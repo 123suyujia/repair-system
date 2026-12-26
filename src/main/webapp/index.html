@@ -30,7 +30,18 @@
             <p id="loginError" class="error" hidden role="alert"></p>
             <button id="loginButton" type="submit" class="btn btn-primary">登录</button>
         </form>
-        <p class="hint">演示账号：admin / admin123 · 20260001 / demo123</p>
+        <div class="demo-accounts">
+            <h2>演示账号（点一下自动填入）</h2>
+            <ul class="demo-list">
+                <li><button type="button" class="demo-item" data-u="admin" data-p="admin123"><span class="demo-role">管理员</span><span class="demo-cred">admin / admin123</span></button></li>
+                <li><button type="button" class="demo-item" data-u="tech01" data-p="tech123"><span class="demo-role">维修工</span><span class="demo-cred">tech01 / tech123</span></button></li>
+                <li><button type="button" class="demo-item" data-u="tech02" data-p="tech123"><span class="demo-role">维修工</span><span class="demo-cred">tech02 / tech123</span></button></li>
+                <li><button type="button" class="demo-item" data-u="20260001" data-p="demo123"><span class="demo-role">学生</span><span class="demo-cred">20260001 / demo123</span></button></li>
+                <li><button type="button" class="demo-item" data-u="20260002" data-p="demo456"><span class="demo-role">学生</span><span class="demo-cred">20260002 / demo456</span></button></li>
+                <li><button type="button" class="demo-item" data-u="dorm01" data-p="dorm123"><span class="demo-role">宿管·3号楼</span><span class="demo-cred">dorm01 / dorm123</span></button></li>
+                <li><button type="button" class="demo-item" data-u="dorm02" data-p="dorm123"><span class="demo-role">宿管·5号楼</span><span class="demo-cred">dorm02 / dorm123</span></button></li>
+            </ul>
+        </div>
     </section>
 </main>
 <script src="js/api.js"></script>

@@ -169,3 +169,14 @@ textarea:focus, select.input:focus { outline: none; border-color: var(--brand); 
 
 /* 登录页的 .btn-primary 是全宽；列表页的 .btn-sm.btn-primary 要恢复小按钮 */
 .btn-sm.btn-primary { width: auto; margin-top: 0; }
+
+/* 登录页演示账号（点击自动填入） */
+.demo-accounts { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.demo-accounts h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+.demo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.demo-item { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 6px 10px;
+             border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink);
+             cursor: pointer; font-size: 12px; text-align: left; }
+.demo-item:hover { border-color: var(--brand); background: var(--brand-soft); }
+.demo-role { color: var(--muted); flex: none; margin-right: 8px; }
+.demo-cred { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

@@ -7,7 +7,7 @@
 ![MySQL](https://img.shields.io/badge/MySQL-9.6-4479A1)
 ![Maven](https://img.shields.io/badge/Maven-3.9-C71A36)
 ![Tests](https://img.shields.io/badge/tests-235%20passing-brightgreen)
-![Version](https://img.shields.io/badge/version-v1.1.0-blue)
+![Version](https://img.shields.io/badge/version-v1.1.1-blue)
 
 ![登录页](docs/screenshots/01-login.png)
 
@@ -205,6 +205,7 @@ repair-system/
 | v1.0.1 | 多学生规模复查：id 型并发安全单号、连接池、复合索引、30 学生并发验证 |
 | v1.0.2 | 对标真实系统的加性补齐：OperationLogFilter（R-23）+ 管理员 CSV 导出（含筛选/转义） |
 | v1.1.0 | 宿管 + 楼栋数据范围（只读）、`/api/buildings`、管理员 `/api/audit-logs` + audit.html |
+| v1.1.1 | 登录页列出 7 个演示账号，点一下自动填入 |
 
 ## 已知边界
 

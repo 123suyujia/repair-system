@@ -1,5 +1,7 @@
 # 架构设计（Architecture）
 
+> 注：本文为 D1 的设计稿；最终实现以 `docs/api.md`、`docs/openapi.yaml` 与源码为准（例如 D6 的 AttachmentService、D2 的 SecurityHeadersFilter）。
+
 **版本** v0.1 · 2026-12-23 · D1
 
 ## 1. 设计原则

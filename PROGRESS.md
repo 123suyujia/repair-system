@@ -109,3 +109,12 @@
 - [x] 3 个复合索引（reporter/assignee/status + created_at）
 - [x] 30 路并发列表 200（0.05s）
 - [x] tag v1.0.1
+
+## 对标真实系统复查 · v1.0.2（2026-12-26）
+
+- [x] OperationLogFilter（R-23）：写 repair-operations.log，不记 body
+- [x] GET /api/tickets/export（ADMIN，CSV+BOM，筛选/转义，10000 行）
+- [x] admin.html「导出 CSV」按钮跟随筛选
+- [x] scripts/smoke_export_audit.py 12 项
+- [x] 202 断言全绿
+- [x] tag v1.0.2

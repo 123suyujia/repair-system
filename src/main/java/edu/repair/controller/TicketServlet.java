@@ -37,6 +37,19 @@ public class TicketServlet extends BaseServlet {
         SessionUser me = requireLogin(req);
         String path = req.getPathInfo();
 
+        if ("/export".equals(path)) {
+            if (me.role() != Role.ADMIN) {
+                throw ApiException.forbidden("只有管理员可以导出");
+            }
+            String csv = TicketService.exportCsv(me, req.getParameter("status"),
+                    req.getParameter("categoryId"), req.getParameter("keyword"), req.getParameter("overdue"));
+            resp.setContentType("text/csv; charset=UTF-8");
+            resp.setCharacterEncoding("UTF-8");
+            resp.setHeader("Content-Disposition", "attachment; filename=\"tickets.csv\"");
+            resp.getWriter().write("\uFEFF" + csv);
+            return;
+        }
+
         if (path == null || "/".equals(path)) {
             PageResult page = TicketService.list(me,
                     req.getParameter("status"),

@@ -176,6 +176,54 @@ public final class TicketService {
         }
     }
 
+    // ---------- CSV 导出（管理员） ----------
+
+    /**
+     * 导出 CSV（第 1 行是表头，不含 BOM —— BOM 由 Servlet 写）。
+     * 支持与列表相同的筛选：status / categoryId / keyword / overdue；最多 10000 条。
+     */
+    public static String exportCsv(SessionUser user, String statusParam, String categoryIdParam,
+                                   String keyword, String overdueParam) {
+        TicketStatus status = parseStatus(statusParam);
+        Integer categoryId = parseOptionalInt(categoryIdParam, "categoryId");
+        Boolean overdue = parseOptionalBoolean(overdueParam, "overdue");
+        String kw = keyword == null ? null : keyword.trim();
+        if (kw != null && kw.isEmpty()) kw = null;
+
+        final TicketStatus st = status;
+        final Integer cat = categoryId;
+        final String k = kw;
+        final Boolean od = overdue;
+        List<TicketView> items = Db.inConnection(c ->
+                TicketDao.findPage(c, TicketDao.Scope.ALL, 0L, st, cat, k, od, 0, 10000));
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("单号,标题,分类,地点,优先级,状态,报修人,维修工,报修时间,期望完成,完工时间,关闭时间,是否超时,评分,评价\r\n");
+        for (TicketView t : items) {
+            sb.append(csv(t.ticketNo())).append(',')
+              .append(csv(t.title())).append(',')
+              .append(csv(t.categoryName())).append(',')
+              .append(csv(t.location())).append(',')
+              .append(csv(t.priority())).append(',')
+              .append(csv(t.status())).append(',')
+              .append(csv(t.reporterName())).append(',')
+              .append(csv(t.assigneeName())).append(',')
+              .append(csv(t.createdAt())).append(',')
+              .append(csv(t.dueAt())).append(',')
+              .append(csv(t.completedAt())).append(',')
+              .append(csv(t.closedAt())).append(',')
+              .append(t.overdue() ? "是" : "否").append(',')
+              .append(t.rating() == null ? "" : String.valueOf(t.rating())).append(',')
+              .append(csv(t.ratingComment())).append("\r\n");
+        }
+        return sb.toString();
+    }
+
+    private static String csv(String value) {
+        if (value == null) return "";
+        return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
     // ---------- 状态流转（D4） ----------
 
     /**

@@ -1,6 +1,6 @@
 # 测试报告（Test Report）
 
-- 日期：2026-12-26（D7）· 版本 v0.9.0
+- 日期：2026-12-26（D7；v1.0.2 补测）· 版本 v1.0.2
 - 环境：macOS 15.5 arm64 · Temurin JDK 17 · Apache Tomcat 10.1.62 · MySQL 9.6 · Maven 3.9.16
 - 数据：每轮测试前 `mysql < db/seed.sql`（10 单 / 27 事件 / 0 通知），测试后再次 seed 恢复
 - 入口：`mvn test` ＋ `scripts/run_all_smoke.sh`
@@ -18,7 +18,8 @@
 | 看板/超时/通知 | `python3 scripts/smoke_dashboard.py` | 40 | ✅ 40/40 |
 | 照片附件 | `python3 scripts/smoke_photos.py` | 17 | ✅ 17/17 |
 | 安全（SQLi/XSS/越权） | `python3 scripts/smoke_security.py` | 25 | ✅ 25/25 |
-| **合计** | | **190 个断言** | ✅ 全绿 |
+| 导出 + 操作日志（v1.0.2） | `python3 scripts/smoke_export_audit.py` | 12 | ✅ 12/12 |
+| **合计** | | **202 个断言** | ✅ 全绿 |
 
 另外做了浏览器端到端（无头 Chrome）：学生注册报修→管理员派单→维修工接单/完工→学生 5 星确认→通知已读；
 5 步进度条 / 照片上传缩略图 / 手机 390×844 响应式 / XSS 文本化（`window.__xss === undefined`）均通过。
@@ -141,13 +142,12 @@ mysql -uroot -p repair_system < db/seed.sql
 | R-07 派单 / 改派 | S2/S3/S13 | R-20 分类 / 维修工列表 | T2 · D6 |
 | R-08 接单 | S4/S5/S6 | R-21 照片 | P1~P8 |
 | R-09 完工 | S7 | R-22 安全 | SEC1~SEC12 |
-| R-10 确认 + 评分 | S9 | R-23 操作日志 Filter | ❌ 未做（记为已知缺口） |
+| R-10 确认 + 评分 | S9 | R-23 操作日志 Filter | ✅ v1.0.2 OperationLogFilter + 日志文件验证 |
 | R-11 驳回返工 | S11 | R-24 统一响应 | 全部脚本 |
 | R-12 撤单 | S12 | R-25 /api/health | D1 起持续验证 |
 | R-13 409/403/404 | S/ T 全 | | |
 
-> 说明：R-23 `OperationLogFilter` 未实现（`docs/architecture.md` 里为计划项），
-> 不影响核心流程验收。第 4 节「已知边界」也记录。
+> v1.0.2 已补齐 R-23 `OperationLogFilter`（见第 7 节）。
 
 ## 4. 修过的 bug（回归均有记录）
 
@@ -165,7 +165,7 @@ mysql -uroot -p repair_system < db/seed.sql
 - 没做 CSRF token / 登录限速：本地课程演示范围；公网部署需再加 HTTPS + Secure Cookie + CSRF。
 - 上传只按 MIME + 扩展名白名单，未做图片解码/病毒扫描。
 - 同一毫秒并发「提交报修」时单号生成不是严格串行（唯一索引会挡重复但可能 500，不会串改数据）。
-- 没做注册/找回密码/删除工单/操作日志 Filter（R-23）。
+- 没做注册/找回密码/删除工单。
 - 没有单元测试覆盖 DAO（依赖 MySQL；由接口冒烟覆盖）。
 
 ## 6. 多学生规模验证（v1.0.1 复查补充）
@@ -180,4 +180,16 @@ mysql -uroot -p repair_system < db/seed.sql
 | 连接池 | Tomcat JDBC：initial 2 / maxIdle 10 / maxActive 20 / maxWait 3000ms / `SELECT 1` 校验 |
 
 > `scripts/smoke_scale.py` 需要 `mysql` 命令行 + REPAIR_DB_* 环境变量；它会临时插入 30 个学生账号，
-> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表 190 个断言，是单独的补测。
+> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表 202 个断言，是单独的补测。
+
+## 7. v1.0.2 补齐：操作日志 + CSV 导出（12 个断言）
+
+- `OperationLogFilter`（R-23）：`时间 | IP | 方法 | URI | 状态码 | 耗时 | 用户 | UA` 追加写
+  `$CATALINA_BASE/logs/repair-operations.log`；不记请求体；写日志失败不影响业务。
+  验证：文件存在、含 `/api/tickets/export`、含 `| admin |`、含 IP/200/耗时。
+- `GET /api/tickets/export`（仅 ADMIN）：`text/csv; charset=UTF-8` + `Content-Disposition: attachment; filename="tickets.csv"`，
+  带 UTF-8 BOM；支持 `status/categoryId/keyword/overdue` 同列表筛选；最多 10000 条；
+  字段 CSV 转义（逗号、双引号）。
+  验证：表头/行数 == 列表 total、status=PENDING 过滤 2 行、含逗号引号的标题原样还原、学生 403、未登录 401。
+- 管理页面（admin.html）工具栏加了「导出 CSV」按钮，跟随当前筛选条件。
+- 全量复跑：**202 断言全绿**（14 JUnit + 188 接口冒烟：22/26/46/40/17/25/12）。

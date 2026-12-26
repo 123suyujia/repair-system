@@ -251,3 +251,21 @@ ACCEPTED / COMPLETED → 报修人；CLOSED / REJECTED → 维修工；CANCELLED
 ### 详情里的 `attachments`
 
 `GET /api/tickets/{id}` 的返回新增 `attachments` 数组（AttachmentView[]，含 `url` 相对路径）。
+
+## 导出与操作日志（v1.0.2）
+
+### GET `/api/tickets/export` — CSV 导出（仅 ADMIN）
+
+- 查询参数与 `GET /api/tickets` 相同：`status`、`categoryId`、`keyword`、`overdue`
+- 响应：`200`，`Content-Type: text/csv; charset=UTF-8`，`Content-Disposition: attachment; filename="tickets.csv"`，
+  带 UTF-8 BOM；最多 10000 条
+- 列：单号,标题,分类,地点,优先级,状态,报修人,维修工,报修时间,期望完成,完工时间,关闭时间,是否超时,评分,评价
+- CSV 转义：字段统一加双引号，内部双引号翻倍
+- 学生/维修工 → 403；未登录 → 401
+
+### 操作日志
+
+`OperationLogFilter`（web.xml 第三道过滤器）把每个请求追加写
+`$CATALINA_BASE/logs/repair-operations.log`：
+`时间 | IP | 方法 | URI | 状态码 | 耗时 | 用户 | User-Agent`。不记录请求体（避免密码入日志）。
+

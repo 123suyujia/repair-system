@@ -1,5 +1,21 @@
 # Changelog
 
+## [v1.0.2] - 2026-12-26（对标真实运营系统的加性补齐）
+
+### Added
+- `OperationLogFilter`（补齐 R-23）：`时间 | IP | 方法 | URI | 状态码 | 耗时 | 用户 | UA`
+  → `$CATALINA_BASE/logs/repair-operations.log`；不记请求体；写失败不影响业务；web.xml 注册
+- `GET /api/tickets/export`（仅 ADMIN）：CSV + UTF-8 BOM，支持 status/categoryId/keyword/overdue 筛选，
+  最多 10000 条，CSV 转义（逗号/双引号）；`admin.html` 工具栏「导出 CSV」按钮跟随当前筛选
+- `scripts/smoke_export_audit.py` 12 项（CSV 表头/行数/筛选/转义/403/401 + 日志文件验证）
+
+### Changed
+- 测试：190 → **202 断言**（14 JUnit + 188 接口冒烟，7 套脚本）；`run_all_smoke.sh` 纳入新脚本
+- docs/test-report：R-23 由「未做」改为 ✅，加第 7 节；README 数字与版本更新
+
+### Not done（有意不做，避免大改）
+资产台账+二维码、预约上门、巡检/预防性维护、自动路由、催办 —— 需要动表与多页面，属于下一期。
+
 ## [v1.0.1] - 2026-12-26（多学生规模复查）
 
 ### Fixed

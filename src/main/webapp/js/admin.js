@@ -107,6 +107,16 @@
         try { await initHeader(); } catch (err) { return; }
 
         byId('searchButton').addEventListener('click', function () { page = 1; loadList(); });
+        byId('exportLink').addEventListener('click', function (ev) {
+            ev.preventDefault();
+            var q = [];
+            var status = byId('statusFilter').value;
+            var keyword = byId('keywordInput').value.trim();
+            if (status) q.push('status=' + encodeURIComponent(status));
+            if (keyword) q.push('keyword=' + encodeURIComponent(keyword));
+            if (byId('overdueFilter').checked) q.push('overdue=true');
+            window.location.href = 'api/tickets/export' + (q.length ? '?' + q.join('&') : '');
+        });
         byId('keywordInput').addEventListener('keydown', function (ev) {
             if (ev.key === 'Enter') { page = 1; loadList(); }
         });

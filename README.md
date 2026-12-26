@@ -6,8 +6,8 @@
 ![Servlet](https://img.shields.io/badge/Servlet-6.0-blue)
 ![MySQL](https://img.shields.io/badge/MySQL-9.6-4479A1)
 ![Maven](https://img.shields.io/badge/Maven-3.9-C71A36)
-![Tests](https://img.shields.io/badge/tests-190%20passing-brightgreen)
-![Version](https://img.shields.io/badge/version-v1.0.1-blue)
+![Tests](https://img.shields.io/badge/tests-202%20passing-brightgreen)
+![Version](https://img.shields.io/badge/version-v1.0.2-blue)
 
 ![登录页](docs/screenshots/01-login.png)
 
@@ -36,8 +36,9 @@
 - **照片**：BEFORE 报修照片（报修人）/ AFTER 完工照片（被派维修工），≤5MB、同类≤5 张、带权限下载。
 - **通知中心**：未读 / 已读 / 全部已读，顶部 🔔 未读数（登录后所有页面都有）。
 - **不引框架/CDN**：Jakarta Servlet 6 + 手写 JDBC DAO + 原生 HTML/CSS/JS；PBKDF2 密码。
-- **可测**：14 个 JUnit + 176 个接口断言（190 全绿），并有 OpenAPI 3.0.3 规格和测试报告。
+- **可测**：14 个 JUnit + 188 个接口断言（202 全绿），并有 OpenAPI 3.0.3 规格和测试报告。
 - **多学生规模**：Tomcat JDBC 连接池（maxActive 20）+ 3 个复合索引；30 个不同学生同时提交 30/30 成功、单号唯一。
+- **可运营**：操作日志 Filter（R-23）写 `$CATALINA_BASE/logs/repair-operations.log`；管理员 CSV 导出（跟随筛选）。
 
 | 学生「我的报修」 | 管理员看板 |
 |---|---|
@@ -147,7 +148,7 @@ mysql -uroot -p repair_system < db/seed.sql     # 冒烟会写测试数据，跑
 
 - **JUnit 14**：`TicketStateMachineTest`（48 种 from×action 全枚举）· `JsonTest` · `PasswordTest`
 - **接口冒烟 176**：认证 22 / 报修单 26 / 状态机 46（含并发接单 1 成功 1 409）/ 看板 40 / 照片 17 / 安全 25
-- **合计 190 个断言全绿**；浏览器 E2E：管理员派单 → 维修工接单/完工 → 学生 5 星确认 → 通知已读
+- **合计 202 个断言全绿**；浏览器 E2E：管理员派单 → 维修工接单/完工 → 学生 5 星确认 → 通知已读
 - 详见 [docs/test-report.md](docs/test-report.md)；接口规格见 [docs/openapi.yaml](docs/openapi.yaml)（16 paths / 15 schemas）
 
 ## 目录
@@ -194,9 +195,10 @@ repair-system/
 | v0.9.0 | OpenAPI、测试报告、安全冒烟、JsonTest、全量回归 |
 | **v1.0.0** | **README 定稿、Release notes、演示脚本、最终部署** |
 | v1.0.1 | 多学生规模复查：id 型并发安全单号、连接池、复合索引、30 学生并发验证 |
+| v1.0.2 | 对标真实系统的加性补齐：OperationLogFilter（R-23）+ 管理员 CSV 导出（含筛选/转义） |
 
 ## 已知边界
 
 - 没做 CSRF token / 登录限速（本地课程演示；公网部署需 HTTPS + Secure Cookie + CSRF）。
 - 上传按 MIME/扩展名白名单，未做病毒扫描。
-- 不做注册 / 找回密码 / 附件删除 / 操作日志 Filter（R-23）。
+- 不做注册 / 找回密码 / 附件删除。

@@ -44,10 +44,10 @@ public final class TicketDao {
     }
 
     public static long count(Connection c, Scope scope, long userId, TicketStatus status,
-                             Integer categoryId, String keyword) throws SQLException {
+                             Integer categoryId, String keyword, Boolean overdue) throws SQLException {
         StringBuilder sql = new StringBuilder("SELECT COUNT(*) " + FROM_JOIN);
         List<Object> args = new ArrayList<>();
-        appendWhere(sql, args, scope, userId, status, categoryId, keyword);
+        appendWhere(sql, args, scope, userId, status, categoryId, keyword, overdue);
         try (PreparedStatement ps = c.prepareStatement(sql.toString())) {
             bind(ps, args);
             try (ResultSet rs = ps.executeQuery()) {
@@ -58,11 +58,11 @@ public final class TicketDao {
     }
 
     public static List<TicketView> findPage(Connection c, Scope scope, long userId, TicketStatus status,
-                                            Integer categoryId, String keyword, int offset, int limit)
-            throws SQLException {
+                                            Integer categoryId, String keyword, Boolean overdue,
+                                            int offset, int limit) throws SQLException {
         StringBuilder sql = new StringBuilder("SELECT " + SELECT_COLS + FROM_JOIN);
         List<Object> args = new ArrayList<>();
-        appendWhere(sql, args, scope, userId, status, categoryId, keyword);
+        appendWhere(sql, args, scope, userId, status, categoryId, keyword, overdue);
         sql.append(" ORDER BY t.created_at DESC, t.id DESC LIMIT ? OFFSET ?");
         args.add(limit);
         args.add(offset);
@@ -80,7 +80,7 @@ public final class TicketDao {
     }
 
     private static void appendWhere(StringBuilder sql, List<Object> args, Scope scope, long userId,
-                                    TicketStatus status, Integer categoryId, String keyword) {
+                                    TicketStatus status, Integer categoryId, String keyword, Boolean overdue) {
         sql.append(" WHERE 1=1");
         if (scope == Scope.REPORTER) {
             sql.append(" AND t.reporter_id = ?");
@@ -104,6 +104,13 @@ public final class TicketDao {
             args.add(like);
             args.add(like);
             args.add(like);
+        }
+        if (overdue != null) {
+            if (overdue) {
+                sql.append(" AND t.due_at < NOW() AND t.status NOT IN ('CLOSED','CANCELLED')");
+            } else {
+                sql.append(" AND (t.due_at >= NOW() OR t.status IN ('CLOSED','CANCELLED'))");
+            }
         }
     }
 
@@ -143,6 +150,72 @@ public final class TicketDao {
             }
         }
         throw new SQLException("插入工单失败：没有拿到自增主键");
+    }
+
+    // ---------- 状态流转：条件更新（乐观锁 WHERE status=? AND version=?） ----------
+
+    private static int execUpdate(Connection c, String sql, Object... args) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            for (int i = 0; i < args.length; i++) {
+                ps.setObject(i + 1, args[i]);
+            }
+            return ps.executeUpdate();
+        }
+    }
+
+    /** ASSIGN / REASSIGN：改 assignee、清空 accepted_at（新人要重新接单）。 */
+    public static int assign(Connection c, long id, TicketStatus expectedStatus, int expectedVersion,
+                             long assigneeId) throws SQLException {
+        String sql = "UPDATE ticket SET status = ?, assignee_id = ?, accepted_at = NULL, "
+                + "version = version + 1, updated_at = NOW() "
+                + "WHERE id = ? AND status = ? AND version = ?";
+        return execUpdate(c, sql, TicketStatus.ASSIGNED.name(), assigneeId, id,
+                expectedStatus.name(), expectedVersion);
+    }
+
+    /** ACCEPT：ASSIGNED → IN_PROGRESS，记 accepted_at。 */
+    public static int accept(Connection c, long id, TicketStatus expectedStatus, int expectedVersion)
+            throws SQLException {
+        String sql = "UPDATE ticket SET status = 'IN_PROGRESS', accepted_at = NOW(), "
+                + "version = version + 1, updated_at = NOW() "
+                + "WHERE id = ? AND status = ? AND version = ?";
+        return execUpdate(c, sql, id, expectedStatus.name(), expectedVersion);
+    }
+
+    /** COMPLETE：IN_PROGRESS → COMPLETED，记完成时间 + 处理说明。 */
+    public static int complete(Connection c, long id, TicketStatus expectedStatus, int expectedVersion,
+                               String completionNote) throws SQLException {
+        String sql = "UPDATE ticket SET status = 'COMPLETED', completed_at = NOW(), completion_note = ?, "
+                + "version = version + 1, updated_at = NOW() "
+                + "WHERE id = ? AND status = ? AND version = ?";
+        return execUpdate(c, sql, completionNote, id, expectedStatus.name(), expectedVersion);
+    }
+
+    /** CONFIRM：COMPLETED → CLOSED，记关闭时间 + 可选评分/评价。 */
+    public static int confirm(Connection c, long id, TicketStatus expectedStatus, int expectedVersion,
+                              Integer rating, String ratingComment) throws SQLException {
+        String sql = "UPDATE ticket SET status = 'CLOSED', closed_at = NOW(), rating = ?, rating_comment = ?, "
+                + "version = version + 1, updated_at = NOW() "
+                + "WHERE id = ? AND status = ? AND version = ?";
+        return execUpdate(c, sql, rating, ratingComment, id, expectedStatus.name(), expectedVersion);
+    }
+
+    /** REJECT：COMPLETED → IN_PROGRESS；清掉上一轮的完成时间/完工说明（返工）。 */
+    public static int reject(Connection c, long id, TicketStatus expectedStatus, int expectedVersion)
+            throws SQLException {
+        String sql = "UPDATE ticket SET status = 'IN_PROGRESS', completed_at = NULL, completion_note = NULL, "
+                + "version = version + 1, updated_at = NOW() "
+                + "WHERE id = ? AND status = ? AND version = ?";
+        return execUpdate(c, sql, id, expectedStatus.name(), expectedVersion);
+    }
+
+    /** CANCEL：PENDING → CANCELLED，closed_at 记终态时间。 */
+    public static int cancel(Connection c, long id, TicketStatus expectedStatus, int expectedVersion)
+            throws SQLException {
+        String sql = "UPDATE ticket SET status = 'CANCELLED', closed_at = NOW(), "
+                + "version = version + 1, updated_at = NOW() "
+                + "WHERE id = ? AND status = ? AND version = ?";
+        return execUpdate(c, sql, id, expectedStatus.name(), expectedVersion);
     }
 
     /** 取当天最后一个单号（用于生成下一个序号）。 */

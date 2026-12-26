@@ -1,6 +1,7 @@
 package edu.repair.service;
 
 import edu.repair.dao.UserDao;
+import edu.repair.dto.TechnicianLoadView;
 import edu.repair.dto.UserView;
 import edu.repair.exception.ApiException;
 import edu.repair.model.Role;
@@ -32,5 +33,10 @@ public final class UserService {
             views.add(UserView.from(u));
         }
         return views;
+    }
+
+    /** 管理员派单时用：维修工 + 在办负载。 */
+    public static List<TechnicianLoadView> technicianLoads() {
+        return Db.inConnection(UserDao::findTechnicianLoads);
     }
 }

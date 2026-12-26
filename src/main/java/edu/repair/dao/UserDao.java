@@ -1,5 +1,6 @@
 package edu.repair.dao;
 
+import edu.repair.dto.TechnicianLoadView;
 import edu.repair.model.Role;
 import edu.repair.model.User;
 
@@ -62,6 +63,24 @@ public final class UserDao {
                 return rs.next() ? map(rs) : null;
             }
         }
+    }
+
+    /** 启用中的维修工 + 在办（ASSIGNED / IN_PROGRESS）工单数，按负载升序（派单时参考）。 */
+    public static List<TechnicianLoadView> findTechnicianLoads(Connection c) throws SQLException {
+        String sql = "SELECT u.id, u.username, u.display_name, u.phone, "
+                + "COALESCE(SUM(CASE WHEN t.status IN ('ASSIGNED','IN_PROGRESS') THEN 1 ELSE 0 END), 0) AS active_count "
+                + "FROM app_user u LEFT JOIN ticket t ON t.assignee_id = u.id "
+                + "WHERE u.role = 'TECHNICIAN' AND u.enabled = 1 "
+                + "GROUP BY u.id, u.username, u.display_name, u.phone "
+                + "ORDER BY active_count ASC, u.id";
+        List<TechnicianLoadView> out = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                out.add(new TechnicianLoadView(rs.getLong("id"), rs.getString("username"),
+                        rs.getString("display_name"), rs.getString("phone"), rs.getLong("active_count")));
+            }
+        }
+        return out;
     }
 
     private static User map(ResultSet rs) throws SQLException {

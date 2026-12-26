@@ -1,18 +1,29 @@
 package edu.repair.dto;
 
+import edu.repair.state.TicketAction;
+import edu.repair.util.Json;
+
 import java.util.List;
 
-/** 工单详情 = TicketView 的所有字段 + events 时间线。 */
-public record TicketDetailView(TicketView ticket, List<TicketEventView> events) {
+/** 工单详情 = TicketView 的所有字段 + events 时间线 + allowedActions（当前用户能做哪些按钮）。 */
+public record TicketDetailView(TicketView ticket, List<TicketEventView> events,
+                               List<TicketAction> allowedActions) {
     public String toJson() {
         String base = ticket.toJson();
-        StringBuilder eventsJson = new StringBuilder("[");
+        StringBuilder sb = new StringBuilder(base.substring(0, base.length() - 1));
+
+        sb.append(",\"events\":[");
         for (int i = 0; i < events.size(); i++) {
-            if (i > 0) eventsJson.append(',');
-            eventsJson.append(events.get(i).toJson());
+            if (i > 0) sb.append(',');
+            sb.append(events.get(i).toJson());
         }
-        eventsJson.append(']');
-        // 把 events 塞进 TicketView 的 JSON 对象里
-        return base.substring(0, base.length() - 1) + ",\"events\":" + eventsJson + "}";
+
+        sb.append("],\"allowedActions\":[");
+        for (int i = 0; i < allowedActions.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(Json.quote(allowedActions.get(i).name()));
+        }
+        sb.append("]}");
+        return sb.toString();
     }
 }

@@ -4,6 +4,7 @@ import edu.repair.dto.PageResult;
 import edu.repair.dto.SessionUser;
 import edu.repair.dto.TicketDetailView;
 import edu.repair.dto.TicketView;
+import edu.repair.dto.TransitionRequest;
 import edu.repair.exception.ApiException;
 import edu.repair.model.Role;
 import edu.repair.service.TicketService;
@@ -34,7 +35,8 @@ public class TicketServlet extends BaseServlet {
                     req.getParameter("categoryId"),
                     req.getParameter("keyword"),
                     req.getParameter("page"),
-                    req.getParameter("size"));
+                    req.getParameter("size"),
+                    req.getParameter("overdue"));
             Json.ok(resp, "查询成功", page.toJson());
             return;
         }
@@ -48,7 +50,17 @@ public class TicketServlet extends BaseServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String path = req.getPathInfo();
         if (path != null && !"/".equals(path)) {
-            methodNotAllowed(resp, "GET");
+            // POST /api/tickets/{id}/transitions
+            long ticketId = parseTransitionTicketId(path);
+            SessionUser actor = requireLogin(req);
+            TransitionRequest request = TransitionRequest.parse(
+                    req.getParameter("action"),
+                    req.getParameter("note"),
+                    req.getParameter("assigneeId"),
+                    req.getParameter("rating"),
+                    req.getParameter("ratingComment"));
+            TicketDetailView detail = TicketService.transition(actor, ticketId, request);
+            Json.ok(resp, "操作成功", detail.toJson());
             return;
         }
         SessionUser me = requireRole(req, Role.STUDENT);
@@ -70,6 +82,18 @@ public class TicketServlet extends BaseServlet {
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         methodNotAllowed(resp, "GET, POST");
+    }
+
+    /** /{id}/transitions → 返回 id；其它 path 一律 404。 */
+    private static long parseTransitionTicketId(String path) {
+        String s = path;
+        if (s.startsWith("/")) s = s.substring(1);
+        if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        String[] parts = s.split("/");
+        if (parts.length != 2 || !"transitions".equals(parts[1])) {
+            throw ApiException.notFound("接口不存在");
+        }
+        return parseId("/" + parts[0]);
     }
 
     private static long parseId(String pathInfo) {

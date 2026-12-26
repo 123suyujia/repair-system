@@ -62,6 +62,16 @@
                 <label for="description">详细描述 *</label>
                 <textarea id="description" maxlength="2000" placeholder="发生了什么、持续多久、影响范围…" required></textarea>
             </div>
+            <div class="field">
+                <label for="photos">现场照片（可选，最多 5 张，每张 ≤5MB）</label>
+                <input id="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                <p class="hint">拍清楚损坏位置，维修师傅能带对工具、少跑一趟。</p>
+                <div id="photoPreview" class="photo-grid"></div>
+            </div>
+            <div class="field">
+                <label for="photoNote">图片说明（可选，最多 255 字）</label>
+                <input id="photoNote" maxlength="255" placeholder="例如：305 教室靠窗这排的第三个开关">
+            </div>
             <p id="formError" class="error" hidden role="alert"></p>
             <div>
                 <button id="submitButton" type="submit" class="btn btn-primary" style="width:auto">提交报修</button>

@@ -1,5 +1,20 @@
 # Changelog
 
+## [v1.3.0] - 2026-12-27（学生现场照片 + 图片说明）
+
+### Added
+- 新建报修直接传「现场照片」：多选最多 5 张、每张 ≤5MB（jpg/png/webp/gif），缩略预览 + 「图片说明」≤255 字
+- 流程：先建单成功 → 逐张以 BEFORE 上传；某张失败不丢单，跳详情并 `photoError` 提示，可在详情页继续补传
+- `attachment.note VARCHAR(255) NULL`（迁移 `db/migrations/v1.3.0.sql`）+ `AttachmentView.note`
+- 详情页照片显示「说明：…」；「补充报修照片」上传框也有说明输入（≤255）
+- 学生首页提示：新建报修可直接上传现场照片
+- `scripts/smoke_student_photos.py` 15 项
+
+### Changed
+- 测试：**327 断言**（14 JUnit + 313 接口冒烟，12 套：22/26/46/40/17/25/12/33/29/21/27/15）
+- README 测试列表修正为 12 套；api / openapi / database / test-report / demo / PROGRESS 更新
+- 兼容：旧的上传调用不带 note 仍可（note=NULL）
+
 ## [v1.2.2] - 2026-12-27（预防性维护 + 报表增强）
 
 ### Added

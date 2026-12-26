@@ -144,12 +144,13 @@ public class TicketServlet extends BaseServlet {
         }
 
         String kind = readPartText(req, "kind");
+        String note = readPartText(req, "note");
         String originalName = filePart.getSubmittedFileName();
         String contentType = filePart.getContentType();
         byte[] bytes = filePart.getInputStream().readAllBytes();
 
         AttachmentView view = AttachmentService.upload(actor, ticketId, kind, originalName,
-                contentType, filePart.getSize(), bytes);
+                contentType, filePart.getSize(), bytes, note);
         resp.setHeader("Location", req.getContextPath() + "/api/attachments/" + view.id());
         Json.send(resp, 201, "SUCCESS", "上传成功", view.toJson());
     }

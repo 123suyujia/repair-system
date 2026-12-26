@@ -155,3 +155,13 @@
 - [x] admin 看板：Top5 地点 / 6 个月趋势 / 保养提醒卡；入口
 - [x] smoke_maintenance.py 27 项；全量 312 断言
 - [x] tag v1.2.2
+
+## v1.3.0 · 学生现场照片 + 图片说明
+
+- [x] attachment.note + 迁移 db/migrations/v1.3.0.sql + AttachmentView.note
+- [x] AttachmentService.upload 接 note（可选 ≤255）；TicketServlet multipart 读 note
+- [x] new-ticket：多选照片 + 缩略预览 + 图片说明 + 建单后逐张 BEFORE 上传（失败不丢单）
+- [x] ticket 详情：照片下显示说明；补充报修照片带说明输入；photoError 提示
+- [x] student 首页提示
+- [x] smoke_student_photos.py 15 项；全量 327 断言
+- [x] tag v1.3.0

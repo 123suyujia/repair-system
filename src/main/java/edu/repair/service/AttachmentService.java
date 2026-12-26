@@ -49,7 +49,8 @@ public final class AttachmentService {
     }
 
     public static AttachmentView upload(SessionUser user, long ticketId, String kindParam,
-                                        String originalName, String contentType, long size, byte[] bytes) {
+                                        String originalName, String contentType, long size, byte[] bytes,
+                                        String noteParam) {
         String kind = kindParam == null ? "" : kindParam.trim().toUpperCase(Locale.ROOT);
         if (!"BEFORE".equals(kind) && !"AFTER".equals(kind)) {
             throw ApiException.badRequest("kind 必须是 BEFORE 或 AFTER");
@@ -63,6 +64,10 @@ public final class AttachmentService {
         if (ext == null) throw ApiException.badRequest("只支持 jpg / png / webp / gif 图片");
 
         String cleanName = cleanOriginalName(originalName);
+        String note = noteParam == null ? null : noteParam.trim();
+        if (note != null && note.isEmpty()) note = null;
+        if (note != null && note.length() > 255) throw ApiException.badRequest("图片说明最多 255 字");
+        final String finalNote = note;
         final String finalKind = kind;
 
         return Db.inTransaction(c -> {
@@ -101,7 +106,7 @@ public final class AttachmentService {
             }
 
             long id = AttachmentDao.insert(c, ticketId, finalKind, cleanName, storedName,
-                    "image/jpeg".equals(ct) ? "image/jpeg" : ct, bytes.length, user.id());
+                    "image/jpeg".equals(ct) ? "image/jpeg" : ct, bytes.length, user.id(), finalNote);
 
             for (AttachmentView v : AttachmentDao.findByTicket(c, ticketId)) {
                 if (v.id() == id) return v;

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 智慧校园公共设施报修与工单协同平台 API
-  version: 1.2.2
+  version: 1.3.0
   description: |
     期末大作业（命题 6）· 报修 → 派单 → 接单 → 完工 → 验收 → 评价 全流程 API。
     除健康检查与登录外，所有接口都需要登录 Cookie（JSESSIONID）。
@@ -286,6 +286,7 @@ paths:
               properties:
                 file: {type: string, format: binary}
                 kind: {type: string, enum: [BEFORE, AFTER]}
+                note: {type: string, maxLength: 255, description: 图片说明（可选，v1.3.0）}
       responses:
         '201':
           description: '上传成功（Location: /api/attachments/{id}）'
@@ -859,6 +860,7 @@ components:
         sizeBytes: {type: integer}
         uploaderName: {type: string, nullable: true}
         createdAt: {type: string}
+        note: {type: string, nullable: true, description: 图片说明（v1.3.0）}
         url: {type: string, example: api/attachments/1}
 
     TicketPage:

@@ -190,3 +190,10 @@ textarea:focus, select.input:focus { outline: none; border-color: var(--brand); 
 .due-OVERDUE { background: #fee2e2; color: #b91c1c; }
 .due-DUE_SOON { background: #fef3c7; color: #92400e; }
 .due-OK { background: #dcfce7; color: #166534; }
+
+/* v1.3.0 学生现场照片上传 */
+.photo-cell { width: 140px; }
+.photo-note { font-size: 12px; color: var(--muted); margin-top: 4px; word-break: break-word; line-height: 1.4; }
+.photo-preview-item { margin: 0; width: 140px; }
+.photo-preview-item figcaption { font-size: 11px; color: var(--muted); word-break: break-all; }
+#photoNoteInput { margin: 4px 0 8px; max-width: 520px; }

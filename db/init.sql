@@ -169,6 +169,7 @@ CREATE TABLE attachment (
   original_name VARCHAR(255) NOT NULL,
   stored_name   VARCHAR(255) NOT NULL COMMENT '服务器上存的文件名（随机）',
   content_type  VARCHAR(100) NULL,
+  note          VARCHAR(255) NULL COMMENT '图片说明（哪里坏 / 怎么看）',
   size_bytes    BIGINT       NOT NULL,
   uploader_id   BIGINT       NOT NULL,
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,

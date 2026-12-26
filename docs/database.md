@@ -14,7 +14,7 @@
 | `ticket` | 报修工单（核心） | `status` 6 态；`version` 乐观锁；`due_at` SLA；`rating` 1–5 |
 | `ticket_event` | 时间线：每次流转一条 | `action` / `from_status` / `to_status` / `actor_id` / `note` |
 | `notification` | 站内通知 | `is_read` 未读标记 |
-| `attachment` | 报修/完工照片（D6） | `kind`: BEFORE / AFTER；`stored_name` 随机文件名 |
+| `attachment` | 报修/完工照片（D6） | `kind`: BEFORE / AFTER；`stored_name` 随机文件名；v1.3.0 加 `note` 图片说明 |
 | `asset` | 设备 / 资产台账（v1.2.0） | `code` 唯一（AS-0001…）；`building`；`status` NORMAL/REPAIRING/RETIRED；`ticket.asset_id` 可空外键 |
 | `maintenance_plan` | 预防性维护计划（v1.2.2） | `asset_id` FK；`cycle_days`；`last_done_at`；`next_due_at`；`enabled` |
 
@@ -119,3 +119,10 @@
 - 标记完成：`last_done_at=NOW()`，`next_due_at = DATE_ADD(NOW(), INTERVAL cycle_days DAY)`
 - 索引：idx_mp_asset、idx_mp_due；迁移 `db/migrations/v1.2.2.sql`
 - 看板新字段：`topLocations`（当前 scope 内 Top5 地点，按工单数）、`monthlyTrend`（近 6 个月逐月，含 0 月）
+
+## v1.3.0 图片说明
+
+- `attachment.note VARCHAR(255) NULL`（迁移 `db/migrations/v1.3.0.sql`）
+- 学生新建报修可多选上传现场照片（BEFORE，≤5 张 / 每张 ≤5MB / jpg·png·webp·gif）并填一句说明；
+  详情页「补充报修照片」也可以带 `note`
+- `AttachmentView` 新增 `note` 字段（null 或文字）；旧照片 note 为 NULL

@@ -222,13 +222,13 @@ ACCEPTED / COMPLETED → 报修人；CLOSED / REJECTED → 维修工；CANCELLED
 
 ### POST `/api/tickets/{id}/attachments` — 上传照片
 
-`Content-Type: multipart/form-data`，字段：`file`（图片文件，必填）、`kind`（`BEFORE` | `AFTER`）。
+`Content-Type: multipart/form-data`，字段：`file`（图片文件，必填）、`kind`（`BEFORE` | `AFTER`）、`note`（可选，图片说明 ≤255 字；v1.3.0）。
 
 成功：**201 Created**，`Location: /repair-system/api/attachments/{id}`，`data` = AttachmentView：
 
 ```json
 {"id":1,"ticketId":11,"kind":"BEFORE","originalName":"坏掉的水龙头.png","contentType":"image/png",
- "sizeBytes":69,"uploaderName":"张三","createdAt":"2026-12-26 10:33:10","url":"api/attachments/1"}
+ "sizeBytes":69,"uploaderName":"张三","createdAt":"2026-12-26 10:33:10","note":"水龙头正下方接口","url":"api/attachments/1"}
 ```
 
 规则（服务端强制）：
@@ -330,3 +330,13 @@ ACCEPTED / COMPLETED → 报修人；CLOSED / REJECTED → 维修工；CANCELLED
 
 - `topLocations`: `[{location, count}]` — 当前角色范围内 Top5 高发地点（按工单数降序，含取消）
 - `monthlyTrend`: `[{month:"2026-12", count}]` — 近 6 个月逐月（按 created_at；没单的月补 0），最后一个月=当前月
+
+## v1.3.0 学生现场照片 + 图片说明
+
+- `POST /api/tickets/{id}/attachments` 新增可选 multipart 字段 `note`（≤255 字，超出 → 400；空串→NULL）
+  - 上传权限不变：BEFORE 仅该单报修人、未结束；AFTER 仅被派维修工、IN_PROGRESS/COMPLETED
+  - 旧调用不带 note 仍可用（note=null）
+- `AttachmentView` 新增 `note`（null 或字符串）
+- 新建报修页（new-ticket）：可选多张现场照片（最多 5 张 / 每张 ≤5MB / jpg/png/webp/gif）+ 图片说明；
+  先建单，再逐张 `kind=BEFORE` 上传。失败不丢单，详情页可继续补传
+- 详情页照片下方显示「说明：…」；「补充报修照片」也有说明输入

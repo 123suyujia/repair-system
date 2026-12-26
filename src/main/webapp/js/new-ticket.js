@@ -12,6 +12,30 @@
     (async function init() {
         try { await initHeader(); } catch (err) { return; }
 
+        var MAX_PHOTOS = 5, MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+        var ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        var photosInput = byId('photos');
+        var photoPreview = byId('photoPreview');
+        photosInput.addEventListener('change', function () {
+            photoPreview.textContent = '';
+            var list = Array.prototype.slice.call(photosInput.files || []);
+            list.forEach(function (f) {
+                var fig = document.createElement('figure');
+                fig.className = 'photo-preview-item';
+                var img = document.createElement('img');
+                img.className = 'photo-thumb';
+                img.alt = f.name;
+                var url = URL.createObjectURL(f);
+                img.src = url;
+                img.onload = function () { URL.revokeObjectURL(url); };
+                fig.appendChild(img);
+                var cap = document.createElement('figcaption');
+                cap.textContent = f.name;
+                fig.appendChild(cap);
+                photoPreview.appendChild(fig);
+            });
+        });
+
         try {
             var cats = await api.get('categories');
             var sel = byId('categoryId');
@@ -95,6 +119,16 @@
             if (!building) { showError('请选择楼栋'); return; }
             if (!description) { showError('请填写详细描述'); return; }
 
+            var files = Array.prototype.slice.call(photosInput.files || []);
+            if (files.length > MAX_PHOTOS) { showError('现场照片最多 5 张'); return; }
+            for (var i = 0; i < files.length; i++) {
+                if (files[i].size > MAX_PHOTO_BYTES) { showError('图片不能超过 5MB：' + files[i].name); return; }
+                if (ALLOWED_TYPES.indexOf(files[i].type) < 0) {
+                    showError('只支持 jpg / png / webp / gif：' + files[i].name);
+                    return;
+                }
+            }
+
             var btn = byId('submitButton');
             btn.disabled = true;
             btn.textContent = '提交中…';
@@ -104,7 +138,25 @@
                     categoryId: categoryId, location: location, building: building,
                     assetId: assetId, preferredAt: preferredAt, priority: priority
                 });
-                window.location.href = 'ticket.html?id=' + encodeURIComponent(created.id);
+
+                // 建单成功后，把现场照片按 BEFORE 逐张上传（失败不丢单，详情页还能补传）
+                var failed = [];
+                for (var j = 0; j < files.length; j++) {
+                    var fd = new FormData();
+                    fd.append('file', files[j]);
+                    fd.append('kind', 'BEFORE');
+                    fd.append('note', byId('photoNote').value.trim());
+                    try {
+                        await api.upload('tickets/' + encodeURIComponent(created.id) + '/attachments', fd);
+                    } catch (e) {
+                        failed.push(files[j].name + '：' + (e.message || '上传失败'));
+                    }
+                }
+                var dest = 'ticket.html?id=' + encodeURIComponent(created.id);
+                if (failed.length) {
+                    dest += '&photoError=' + encodeURIComponent(failed.length + ' 张照片没传上（' + failed[0] + '）。可在详情页继续补传');
+                }
+                window.location.href = dest;
             } catch (err) {
                 showError(err.message || '提交失败，请重试');
             } finally {

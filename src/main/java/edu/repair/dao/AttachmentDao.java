@@ -18,19 +18,20 @@ public final class AttachmentDao {
     private AttachmentDao() {}
 
     public static long insert(Connection c, long ticketId, String kind, String originalName,
-                              String storedName, String contentType, long sizeBytes, long uploaderId)
-            throws SQLException {
+                              String storedName, String contentType, long sizeBytes, long uploaderId,
+                              String note) throws SQLException {
         String sql = "INSERT INTO attachment "
-                + "(ticket_id, kind, original_name, stored_name, content_type, size_bytes, uploader_id, created_at) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, NOW())";
+                + "(ticket_id, kind, original_name, stored_name, content_type, note, size_bytes, uploader_id, created_at) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())";
         try (PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, ticketId);
             ps.setString(2, kind);
             ps.setString(3, originalName);
             ps.setString(4, storedName);
             ps.setString(5, contentType);
-            ps.setLong(6, sizeBytes);
-            ps.setLong(7, uploaderId);
+            ps.setString(6, note);
+            ps.setLong(7, sizeBytes);
+            ps.setLong(8, uploaderId);
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) return keys.getLong(1);
@@ -55,7 +56,7 @@ public final class AttachmentDao {
     }
 
     public static List<AttachmentView> findByTicket(Connection c, long ticketId) throws SQLException {
-        String sql = "SELECT a.id, a.ticket_id, a.kind, a.original_name, a.content_type, a.size_bytes, "
+        String sql = "SELECT a.id, a.ticket_id, a.kind, a.original_name, a.content_type, a.note, a.size_bytes, "
                 + "a.created_at, u.display_name AS uploader_name "
                 + "FROM attachment a LEFT JOIN app_user u ON u.id = a.uploader_id "
                 + "WHERE a.ticket_id = ? ORDER BY a.id";
@@ -67,7 +68,8 @@ public final class AttachmentDao {
                     out.add(new AttachmentView(rs.getLong("id"), rs.getLong("ticket_id"),
                             rs.getString("kind"), rs.getString("original_name"),
                             rs.getString("content_type"), rs.getLong("size_bytes"),
-                            rs.getString("uploader_name"), Time.text(toLdt(rs.getTimestamp("created_at")))));
+                            rs.getString("uploader_name"), Time.text(toLdt(rs.getTimestamp("created_at"))),
+                            rs.getString("note")));
                 }
             }
         }

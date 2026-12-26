@@ -23,7 +23,8 @@
 | 资产台账 + 二维码（v1.2.0） | `python3 scripts/smoke_asset.py` | 29 | ✅ 29/29 |
 | 预约上门 + 催办（v1.2.1） | `python3 scripts/smoke_appointment.py` | 21 | ✅ 21/21 |
 | 预防性维护 + 报表（v1.2.2） | `python3 scripts/smoke_maintenance.py` | 27 | ✅ 27/27 |
-| **合计** | | **312 个断言** | ✅ 全绿 |
+| 学生现场照片 + 说明（v1.3.0） | `python3 scripts/smoke_student_photos.py` | 15 | ✅ 15/15 |
+| **合计** | | **327 个断言** | ✅ 全绿 |
 
 另外做了浏览器端到端（无头 Chrome）：学生注册报修→管理员派单→维修工接单/完工→学生 5 星确认→通知已读；
 5 步进度条 / 照片上传缩略图 / 手机 390×844 响应式 / XSS 文本化（`window.__xss === undefined`）均通过。
@@ -184,7 +185,7 @@ mysql -uroot -p repair_system < db/seed.sql
 | 连接池 | Tomcat JDBC：initial 2 / maxIdle 10 / maxActive 20 / maxWait 3000ms / `SELECT 1` 校验 |
 
 > `scripts/smoke_scale.py` 需要 `mysql` 命令行 + REPAIR_DB_* 环境变量；它会临时插入 30 个学生账号，
-> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表的 312 个断言，是单独的补测。
+> 跑完请执行 `db/seed.sql` 恢复演示数据。规模验证不计入上表的 327 个断言，是单独的补测。
 
 ## 7. v1.0.2 补齐：操作日志 + CSV 导出（12 个断言）
 
@@ -208,7 +209,7 @@ mysql -uroot -p repair_system < db/seed.sql
 - `GET /api/buildings` 200（含 3号宿舍楼），未登录 401
 - 新建报修：不带 building → 400；building 非法 → 400；带 3号宿舍楼 → 201 且宿管范围 +1（其他宿管不受影响）
 - `/api/audit-logs`：ADMIN 200 + 字段齐全 + keyword 过滤（无匹配 0）；学生/宿管 403、未登录 401、page=0 → 400
-- 全量复跑：**312 断言全绿**（14 JUnit + 298 接口：22/26/46/40/17/25/12/33）
+- 全量复跑：**327 断言全绿**（14 JUnit + 313 接口：22/26/46/40/17/25/12/33）
 
 ## 9. v1.2.0 资产台账 + 二维码（29 个断言）
 
@@ -241,3 +242,12 @@ mysql -uroot -p repair_system < db/seed.sql
   学生也有 6 个月 trend（按自己范围）
 - 浏览器 E2E：admin 看板 Top5 地点 5 行、趋势 6 行、保养摘要「逾期 2 / 7天 1 / 共 5」；
   maintenance.html KPI 2/1/5、5 行 → 筛 overdue 2 行 → 标记完成 → 逾期 1、列表 1 行；新增表单（10 资产）
+
+## 12. v1.3.0 学生现场照片 + 图片说明（15 个断言）
+
+- 学生建单（不带照片）→ 201；BEFORE 上传带 note → 201 且响应/详情回显
+- 旧调用（不带 note）兼容 → 201 note=null；note=256 → 400；note=255 → 201 完整保存；空串 → null
+- 详情 4 张 BEFORE note 顺序回显正确；管理员也能看到同一批说明；带 note 的照片仍可下载 image/png
+- 维修工对 IN_PROGRESS 单 AFTER 带 note → 201 且详情显示
+- 浏览器 E2E：new-ticket 多选照片预览 → 提交 → 详情「报修照片（1）」+ 说明 + 图片加载；
+  详情页再补传带说明 → 「报修照片（2）」+ 两条说明

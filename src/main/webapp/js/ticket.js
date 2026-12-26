@@ -100,6 +100,8 @@
             area.appendChild(el('h3', 'photo-head', g[1] + '（' + list.length + '）'));
             var grid = el('div', 'photo-grid');
             list.forEach(function (a) {
+                var cell = document.createElement('div');
+                cell.className = 'photo-cell';
                 var link = document.createElement('a');
                 link.href = a.url;
                 link.target = '_blank';
@@ -110,7 +112,14 @@
                 img.alt = a.originalName || '照片';
                 img.loading = 'lazy';
                 link.appendChild(img);
-                grid.appendChild(link);
+                cell.appendChild(link);
+                if (a.note) {
+                    var note = document.createElement('div');
+                    note.className = 'photo-note';
+                    note.textContent = '说明：' + a.note;
+                    cell.appendChild(note);
+                }
+                grid.appendChild(cell);
             });
             area.appendChild(grid);
         });
@@ -133,6 +142,13 @@
         box.appendChild(el('h3', 'photo-head',
             (kind === 'BEFORE' ? '补充报修照片' : '上传完工照片') + '（最多 5 张，每张 ≤5MB）'));
 
+        var noteInput = document.createElement('input');
+        noteInput.type = 'text';
+        noteInput.id = 'photoNoteInput';
+        noteInput.maxLength = 255;
+        noteInput.placeholder = '图片说明（可选）：坏在哪，例如“左起第二盏灯的开关”';
+        box.appendChild(noteInput);
+
         var input = document.createElement('input');
         input.type = 'file';
         input.id = 'photoInput';
@@ -153,6 +169,7 @@
             var fd = new FormData();
             fd.append('file', input.files[0]);
             fd.append('kind', kind);
+            fd.append('note', noteInput.value.trim());
             try {
                 await api.upload('tickets/' + encodeURIComponent(ticketId) + '/attachments', fd);
                 var fresh = await api.get('tickets/' + encodeURIComponent(ticketId));
@@ -384,6 +401,8 @@
         try {
             var t = await api.get('tickets/' + encodeURIComponent(ticketId));
             renderDetails(t);
+            var photoErr = new URLSearchParams(window.location.search).get('photoError');
+            if (photoErr) uploadError(photoErr);
         } catch (err) {
             byId('detailMessage').textContent = err.message || '加载失败';
         }
